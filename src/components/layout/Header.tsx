@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Home, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/Logo";
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -11,14 +12,8 @@ export function Header() {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-accent flex items-center justify-center">
-              <Home className="w-6 h-6 text-accent-foreground" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-lg leading-tight">CAIXA</span>
-              <span className="text-xs opacity-80">Correspondente</span>
-            </div>
+          <Link to="/" className="flex items-center">
+            <Logo size="sm" />
           </Link>
 
           {/* Desktop Navigation */}

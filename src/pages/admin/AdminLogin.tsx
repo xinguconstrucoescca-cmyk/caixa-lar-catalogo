@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { Logo } from "@/components/Logo";
 import { z } from "zod";
 
 const loginSchema = z.object({
@@ -108,8 +109,8 @@ const AdminLogin = () => {
         <div className="bg-card rounded-2xl shadow-xl p-8">
           {/* Logo */}
           <div className="text-center mb-8">
-            <div className="w-16 h-16 rounded-xl bg-primary mx-auto flex items-center justify-center mb-4">
-              <Lock className="w-8 h-8 text-primary-foreground" />
+            <div className="flex justify-center mb-4">
+              <Logo size="lg" />
             </div>
             <h1 className="text-2xl font-bold text-foreground">
               {isSignUp ? "Criar Conta" : "Área Admin"}
