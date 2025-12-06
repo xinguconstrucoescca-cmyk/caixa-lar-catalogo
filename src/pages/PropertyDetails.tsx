@@ -5,6 +5,7 @@ import { getPublishedPropertyById, getPublishedSimulationConfig, PublishedProper
 import { PropertyGallery } from "@/components/property/PropertyGallery";
 import { FloorPlanViewer } from "@/components/property/FloorPlanViewer";
 import { Button } from "@/components/ui/button";
+import { RichTextRenderer } from "@/components/ui/rich-text-renderer";
 
 const PropertyDetails = () => {
   const { id } = useParams<{ id: string }>();
@@ -128,9 +129,10 @@ const PropertyDetails = () => {
             {/* Description */}
             <div className="bg-card rounded-xl p-5 shadow-sm">
               <h2 className="font-bold text-lg mb-3">Sobre o Imóvel</h2>
-              <p className="text-muted-foreground leading-relaxed">
-                {property.fullDescription}
-              </p>
+              <RichTextRenderer
+                content={property.fullDescription}
+                className="text-muted-foreground leading-relaxed"
+              />
             </div>
 
             {/* Floor Plan */}
