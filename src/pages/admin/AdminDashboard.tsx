@@ -3,13 +3,13 @@ import { useNavigate, Link } from "react-router-dom";
 import {
   Home,
   Plus,
-  Settings,
   LogOut,
   Edit,
   Trash2,
   Eye,
   EyeOff,
   Search,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,12 +22,27 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { properties as initialProperties, Property, simulationConfig } from "@/data/properties";
+import PropertyFormDialog from "@/components/admin/PropertyFormDialog";
 import { useToast } from "@/hooks/use-toast";
 
 const AdminDashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [propertyList, setPropertyList] = useState<Property[]>(initialProperties);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [propertyToDelete, setPropertyToDelete] = useState<Property | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -67,6 +82,45 @@ const AdminDashboard = () => {
     });
   };
 
+  const handleNewProperty = () => {
+    setEditingProperty(null);
+    setIsFormOpen(true);
+  };
+
+  const handleEditProperty = (property: Property) => {
+    setEditingProperty(property);
+    setIsFormOpen(true);
+  };
+
+  const handleSaveProperty = (property: Property) => {
+    if (editingProperty) {
+      // Update existing property
+      setPropertyList((prev) =>
+        prev.map((p) => (p.id === property.id ? property : p))
+      );
+    } else {
+      // Add new property
+      setPropertyList((prev) => [property, ...prev]);
+    }
+  };
+
+  const handleDeleteClick = (property: Property) => {
+    setPropertyToDelete(property);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (propertyToDelete) {
+      setPropertyList((prev) => prev.filter((p) => p.id !== propertyToDelete.id));
+      toast({
+        title: "Imóvel excluído",
+        description: "O imóvel foi removido do catálogo.",
+      });
+    }
+    setDeleteDialogOpen(false);
+    setPropertyToDelete(null);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -88,6 +142,12 @@ const AdminDashboard = () => {
                 <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
                   <Eye className="w-4 h-4" />
                   <span className="hidden md:inline ml-2">Ver Site</span>
+                </Button>
+              </Link>
+              <Link to="/admin/profile">
+                <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
+                  <User className="w-4 h-4" />
+                  <span className="hidden md:inline ml-2">Conta</span>
                 </Button>
               </Link>
               <Button
@@ -117,6 +177,12 @@ const AdminDashboard = () => {
             >
               Configurações
             </Link>
+            <Link
+              to="/admin/profile"
+              className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground border-b-2 border-transparent"
+            >
+              Minha Conta
+            </Link>
           </nav>
         </div>
       </div>
@@ -134,7 +200,7 @@ const AdminDashboard = () => {
               className="pl-10"
             />
           </div>
-          <Button className="flex items-center gap-2">
+          <Button className="flex items-center gap-2" onClick={handleNewProperty}>
             <Plus className="w-4 h-4" />
             Novo Imóvel
           </Button>
@@ -217,7 +283,12 @@ const AdminDashboard = () => {
                             <Eye className="w-4 h-4" />
                           )}
                         </Button>
-                        <Button variant="ghost" size="icon" title="Editar">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Editar"
+                          onClick={() => handleEditProperty(property)}
+                        >
                           <Edit className="w-4 h-4" />
                         </Button>
                         <Button
@@ -225,6 +296,7 @@ const AdminDashboard = () => {
                           size="icon"
                           className="text-destructive hover:text-destructive"
                           title="Excluir"
+                          onClick={() => handleDeleteClick(property)}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -243,6 +315,36 @@ const AdminDashboard = () => {
           )}
         </div>
       </main>
+
+      {/* Property Form Dialog */}
+      <PropertyFormDialog
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        property={editingProperty}
+        onSave={handleSaveProperty}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir o imóvel "{propertyToDelete?.title}"? 
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
