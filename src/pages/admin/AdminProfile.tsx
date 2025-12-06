@@ -39,11 +39,18 @@ const AdminProfile = () => {
   }, [user, isAdmin, authLoading, navigate, toast]);
 
   // Load profile data
+  // SECURITY: This query is protected by:
+  // 1. Authentication check above (only authenticated admin users reach this code)
+  // 2. RLS policy on profiles table (users can only read their own row)
+  // 3. Explicit filter on user_id = current user
+  // Email is only shown to the authenticated user viewing their own profile
   useEffect(() => {
     const fetchProfile = async () => {
       if (!user) return;
       
       try {
+        // SECURITY: Only select specific fields, never use select('*')
+        // Email is acceptable here as user is viewing their own profile
         const { data, error } = await supabase
           .from("profiles")
           .select("name, email")
@@ -87,6 +94,8 @@ const AdminProfile = () => {
     setIsSavingProfile(true);
 
     try {
+      // SECURITY: Update only the current user's profile
+      // RLS policy ensures user can only update their own row
       const { error } = await supabase
         .from("profiles")
         .update({ name, email })
