@@ -1,39 +1,78 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Home, LogOut, Eye, Save, User, Lock } from "lucide-react";
+import { Home, LogOut, Eye, Save, User, Lock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 const AdminProfile = () => {
-  const [name, setName] = useState("Administrador");
-  const [email, setEmail] = useState("admin@exemplo.com");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
-  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSavingPassword, setIsSavingPassword] = useState(false);
 
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
 
+  // Check authentication
   useEffect(() => {
-    const isAuthenticated = localStorage.getItem("admin_authenticated");
-    if (!isAuthenticated) {
-      navigate("/admin/login");
+    if (!authLoading) {
+      if (!user) {
+        navigate("/admin/login");
+      } else if (!isAdmin) {
+        toast({
+          title: "Acesso negado",
+          description: "Você não tem permissão para acessar esta área.",
+          variant: "destructive",
+        });
+        navigate("/");
+      }
     }
+  }, [user, isAdmin, authLoading, navigate, toast]);
 
-    // Load saved profile data
-    const savedName = localStorage.getItem("admin_name");
-    const savedEmail = localStorage.getItem("admin_email");
-    if (savedName) setName(savedName);
-    if (savedEmail) setEmail(savedEmail);
-  }, [navigate]);
+  // Load profile data
+  useEffect(() => {
+    const fetchProfile = async () => {
+      if (!user) return;
+      
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("name, email")
+          .eq("user_id", user.id)
+          .maybeSingle();
 
-  const handleLogout = () => {
-    localStorage.removeItem("admin_authenticated");
+        if (error) throw error;
+
+        if (data) {
+          setName(data.name || "");
+          setEmail(data.email || user.email || "");
+        } else {
+          setEmail(user.email || "");
+        }
+      } catch (err) {
+        console.error("Error fetching profile:", err);
+        setEmail(user.email || "");
+      } finally {
+        setIsLoadingProfile(false);
+      }
+    };
+
+    if (user) {
+      fetchProfile();
+    }
+  }, [user]);
+
+  const handleLogout = async () => {
+    await signOut();
     toast({
       title: "Logout realizado",
       description: "Você saiu do painel administrativo.",
@@ -41,41 +80,38 @@ const AdminProfile = () => {
     navigate("/admin/login");
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
+
     setIsSavingProfile(true);
 
-    setTimeout(() => {
-      localStorage.setItem("admin_name", name);
-      localStorage.setItem("admin_email", email);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ name, email })
+        .eq("user_id", user.id);
+
+      if (error) throw error;
+
       toast({
         title: "Perfil atualizado",
         description: "Suas informações foram salvas com sucesso.",
       });
+    } catch (err) {
+      console.error("Error updating profile:", err);
+      toast({
+        title: "Erro ao salvar",
+        description: "Não foi possível salvar o perfil.",
+        variant: "destructive",
+      });
+    } finally {
       setIsSavingProfile(false);
-    }, 500);
+    }
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!currentPassword) {
-      toast({
-        title: "Erro",
-        description: "Digite a senha atual.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (currentPassword !== "admin123") {
-      toast({
-        title: "Erro",
-        description: "Senha atual incorreta.",
-        variant: "destructive",
-      });
-      return;
-    }
 
     if (newPassword.length < 6) {
       toast({
@@ -97,18 +133,38 @@ const AdminProfile = () => {
 
     setIsSavingPassword(true);
 
-    setTimeout(() => {
-      // In a real app, this would update the password in the backend
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) throw error;
+
       toast({
         title: "Senha alterada",
         description: "Sua senha foi atualizada com sucesso.",
       });
-      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+    } catch (err) {
+      console.error("Error changing password:", err);
+      toast({
+        title: "Erro ao alterar senha",
+        description: "Não foi possível alterar a senha.",
+        variant: "destructive",
+      });
+    } finally {
       setIsSavingPassword(false);
-    }, 500);
+    }
   };
+
+  if (authLoading || (!user && !authLoading)) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -182,33 +238,43 @@ const AdminProfile = () => {
               <h2 className="text-lg font-bold">Informações do Perfil</h2>
             </div>
 
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Nome</Label>
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Seu nome"
-                />
+            {isLoadingProfile ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
+            ) : (
+              <form onSubmit={handleSaveProfile} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Nome</Label>
+                  <Input
+                    id="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Seu nome"
+                  />
+                </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="email">E-mail</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                />
-              </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">E-mail</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    disabled
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    O email não pode ser alterado.
+                  </p>
+                </div>
 
-              <Button type="submit" disabled={isSavingProfile}>
-                <Save className="w-4 h-4 mr-2" />
-                {isSavingProfile ? "Salvando..." : "Salvar Perfil"}
-              </Button>
-            </form>
+                <Button type="submit" disabled={isSavingProfile}>
+                  <Save className="w-4 h-4 mr-2" />
+                  {isSavingProfile ? "Salvando..." : "Salvar Perfil"}
+                </Button>
+              </form>
+            )}
           </div>
 
           {/* Change Password */}
@@ -219,17 +285,6 @@ const AdminProfile = () => {
             </div>
 
             <form onSubmit={handleChangePassword} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="currentPassword">Senha Atual</Label>
-                <Input
-                  id="currentPassword"
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Digite a senha atual"
-                />
-              </div>
-
               <div className="space-y-2">
                 <Label htmlFor="newPassword">Nova Senha</Label>
                 <Input
@@ -257,15 +312,6 @@ const AdminProfile = () => {
                 {isSavingPassword ? "Alterando..." : "Alterar Senha"}
               </Button>
             </form>
-          </div>
-
-          {/* Demo Info */}
-          <div className="bg-muted rounded-xl p-6">
-            <h3 className="font-medium mb-2">Modo Demonstração</h3>
-            <p className="text-sm text-muted-foreground">
-              Este é um ambiente de demonstração. A senha atual é <code className="bg-background px-1 rounded">admin123</code>. 
-              Em produção, conecte a autenticação a um backend seguro.
-            </p>
           </div>
         </div>
       </main>
