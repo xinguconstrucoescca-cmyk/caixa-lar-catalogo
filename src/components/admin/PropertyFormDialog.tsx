@@ -3,8 +3,8 @@ import { X, Upload, Trash2, Plus, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -223,17 +223,15 @@ const PropertyFormDialog = ({
 
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="fullDescription">Descrição Completa</Label>
-                <Textarea
-                  id="fullDescription"
+                <RichTextEditor
                   value={formData.fullDescription}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     setFormData((prev) => ({
                       ...prev,
-                      fullDescription: e.target.value,
+                      fullDescription: value,
                     }))
                   }
                   placeholder="Descrição detalhada do imóvel"
-                  rows={4}
                 />
               </div>
 
