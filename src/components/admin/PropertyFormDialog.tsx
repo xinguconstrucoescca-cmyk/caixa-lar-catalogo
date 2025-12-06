@@ -1,0 +1,554 @@
+import { useState, useEffect } from "react";
+import { X, Upload, Trash2, Plus, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Property, simulationConfig } from "@/data/properties";
+import { useToast } from "@/hooks/use-toast";
+
+interface PropertyFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  property?: Property | null;
+  onSave: (property: Property) => void;
+}
+
+const generateId = (title: string) => {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "") + "-" + Date.now();
+};
+
+const PropertyFormDialog = ({
+  open,
+  onOpenChange,
+  property,
+  onSave,
+}: PropertyFormDialogProps) => {
+  const { toast } = useToast();
+  const isEditing = !!property;
+
+  const [formData, setFormData] = useState({
+    title: "",
+    shortDescription: "",
+    fullDescription: "",
+    location: "",
+    bedrooms: 2,
+    bathrooms: 1,
+    parking: 1,
+    area: 65,
+    priceRange: "",
+    status: "active" as "active" | "inactive",
+    mainImage: "",
+    galleryImages: [] as string[],
+    floorPlanImage: "",
+    useGlobalSimulation: true,
+    simulationButtonLabel: "",
+    simulationButtonUrl: "",
+  });
+
+  useEffect(() => {
+    if (property) {
+      setFormData({
+        title: property.title,
+        shortDescription: property.shortDescription,
+        fullDescription: property.fullDescription,
+        location: property.location,
+        bedrooms: property.bedrooms,
+        bathrooms: property.bathrooms,
+        parking: property.parking,
+        area: property.area,
+        priceRange: property.priceRange || "",
+        status: property.status,
+        mainImage: property.mainImage,
+        galleryImages: property.galleryImages,
+        floorPlanImage: property.floorPlanImage || "",
+        useGlobalSimulation: !property.simulationButtonLabel && !property.simulationButtonUrl,
+        simulationButtonLabel: property.simulationButtonLabel || "",
+        simulationButtonUrl: property.simulationButtonUrl || "",
+      });
+    } else {
+      setFormData({
+        title: "",
+        shortDescription: "",
+        fullDescription: "",
+        location: "",
+        bedrooms: 2,
+        bathrooms: 1,
+        parking: 1,
+        area: 65,
+        priceRange: "",
+        status: "active",
+        mainImage: "",
+        galleryImages: [],
+        floorPlanImage: "",
+        useGlobalSimulation: true,
+        simulationButtonLabel: "",
+        simulationButtonUrl: "",
+      });
+    }
+  }, [property, open]);
+
+  const handleImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    type: "main" | "gallery" | "floorplan"
+  ) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = reader.result as string;
+        if (type === "main") {
+          setFormData((prev) => ({ ...prev, mainImage: base64 }));
+        } else if (type === "floorplan") {
+          setFormData((prev) => ({ ...prev, floorPlanImage: base64 }));
+        } else if (type === "gallery") {
+          setFormData((prev) => ({
+            ...prev,
+            galleryImages: [...prev.galleryImages, base64],
+          }));
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeGalleryImage = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      galleryImages: prev.galleryImages.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.title.trim()) {
+      toast({
+        title: "Erro de validação",
+        description: "O título é obrigatório.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.mainImage) {
+      toast({
+        title: "Erro de validação",
+        description: "A imagem principal é obrigatória.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const savedProperty: Property = {
+      id: property?.id || generateId(formData.title),
+      title: formData.title,
+      shortDescription: formData.shortDescription,
+      fullDescription: formData.fullDescription,
+      location: formData.location,
+      bedrooms: formData.bedrooms,
+      bathrooms: formData.bathrooms,
+      parking: formData.parking,
+      area: formData.area,
+      priceRange: formData.priceRange || undefined,
+      status: formData.status,
+      mainImage: formData.mainImage,
+      galleryImages: formData.galleryImages.length > 0 ? formData.galleryImages : [formData.mainImage],
+      floorPlanImage: formData.floorPlanImage || undefined,
+      simulationButtonLabel: formData.useGlobalSimulation ? undefined : formData.simulationButtonLabel || undefined,
+      simulationButtonUrl: formData.useGlobalSimulation ? undefined : formData.simulationButtonUrl || undefined,
+    };
+
+    onSave(savedProperty);
+    toast({
+      title: isEditing ? "Imóvel atualizado" : "Imóvel criado",
+      description: isEditing
+        ? "As alterações foram salvas com sucesso."
+        : "O novo imóvel foi adicionado ao catálogo.",
+    });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {isEditing ? "Editar Imóvel" : "Novo Imóvel"}
+          </DialogTitle>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Basic Info */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Informações Básicas</h3>
+            
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="title">Título *</Label>
+                <Input
+                  id="title"
+                  value={formData.title}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, title: e.target.value }))
+                  }
+                  placeholder="Ex: Modelo 01 – Casa Moderna"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="shortDescription">Descrição Curta</Label>
+                <Input
+                  id="shortDescription"
+                  value={formData.shortDescription}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      shortDescription: e.target.value,
+                    }))
+                  }
+                  placeholder="Breve descrição para o card"
+                />
+              </div>
+
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="fullDescription">Descrição Completa</Label>
+                <Textarea
+                  id="fullDescription"
+                  value={formData.fullDescription}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      fullDescription: e.target.value,
+                    }))
+                  }
+                  placeholder="Descrição detalhada do imóvel"
+                  rows={4}
+                />
+              </div>
+
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="location">Localização</Label>
+                <Input
+                  id="location"
+                  value={formData.location}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, location: e.target.value }))
+                  }
+                  placeholder="Cidade, Bairro ou Endereço"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Specifications */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Especificações</h3>
+            
+            <div className="grid gap-4 grid-cols-2 sm:grid-cols-4">
+              <div className="space-y-2">
+                <Label htmlFor="bedrooms">Quartos</Label>
+                <Input
+                  id="bedrooms"
+                  type="number"
+                  min={0}
+                  value={formData.bedrooms}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      bedrooms: parseInt(e.target.value) || 0,
+                    }))
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="bathrooms">Banheiros</Label>
+                <Input
+                  id="bathrooms"
+                  type="number"
+                  min={0}
+                  value={formData.bathrooms}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      bathrooms: parseInt(e.target.value) || 0,
+                    }))
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="parking">Vagas</Label>
+                <Input
+                  id="parking"
+                  type="number"
+                  min={0}
+                  value={formData.parking}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      parking: parseInt(e.target.value) || 0,
+                    }))
+                  }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="area">Área (m²)</Label>
+                <Input
+                  id="area"
+                  type="number"
+                  min={0}
+                  value={formData.area}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      area: parseInt(e.target.value) || 0,
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="priceRange">Faixa de Preço (opcional)</Label>
+                <Input
+                  id="priceRange"
+                  value={formData.priceRange}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, priceRange: e.target.value }))
+                  }
+                  placeholder="Ex: A partir de R$ 185.000"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <div className="flex items-center gap-3 h-10">
+                  <Switch
+                    checked={formData.status === "active"}
+                    onCheckedChange={(checked) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        status: checked ? "active" : "inactive",
+                      }))
+                    }
+                  />
+                  <span className="text-sm">
+                    {formData.status === "active" ? "Ativo" : "Inativo"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Images */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Imagens</h3>
+
+            {/* Main Image */}
+            <div className="space-y-2">
+              <Label>Imagem Principal *</Label>
+              <div className="flex items-start gap-4">
+                {formData.mainImage ? (
+                  <div className="relative">
+                    <img
+                      src={formData.mainImage}
+                      alt="Imagem principal"
+                      className="w-32 h-24 rounded-lg object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({ ...prev, mainImage: "" }))
+                      }
+                      className="absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center w-32 h-24 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                    <Upload className="w-6 h-6 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground mt-1">Upload</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleImageUpload(e, "main")}
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+
+            {/* Gallery */}
+            <div className="space-y-2">
+              <Label>Galeria de Imagens</Label>
+              <div className="flex flex-wrap items-start gap-3">
+                {formData.galleryImages.map((img, index) => (
+                  <div key={index} className="relative">
+                    <img
+                      src={img}
+                      alt={`Galeria ${index + 1}`}
+                      className="w-24 h-18 rounded-lg object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeGalleryImage(index)}
+                      className="absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+                <label className="flex flex-col items-center justify-center w-24 h-18 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                  <Plus className="w-5 h-5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">Adicionar</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleImageUpload(e, "gallery")}
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Floor Plan */}
+            <div className="space-y-2">
+              <Label>Planta Baixa</Label>
+              <div className="flex items-start gap-4">
+                {formData.floorPlanImage ? (
+                  <div className="relative">
+                    <img
+                      src={formData.floorPlanImage}
+                      alt="Planta baixa"
+                      className="w-32 h-24 rounded-lg object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({ ...prev, floorPlanImage: "" }))
+                      }
+                      className="absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center w-32 h-24 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                    <Upload className="w-6 h-6 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground mt-1">Upload</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleImageUpload(e, "floorplan")}
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Simulation Button Settings */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Botão de Simulação</h3>
+
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="useGlobal"
+                checked={formData.useGlobalSimulation}
+                onCheckedChange={(checked) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    useGlobalSimulation: checked === true,
+                  }))
+                }
+              />
+              <Label htmlFor="useGlobal" className="font-normal">
+                Usar configuração global padrão
+              </Label>
+            </div>
+
+            {formData.useGlobalSimulation && (
+              <div className="p-3 bg-muted rounded-lg text-sm">
+                <p className="text-muted-foreground">
+                  <strong>Texto:</strong> {simulationConfig.defaultLabel}
+                </p>
+                <p className="text-muted-foreground truncate">
+                  <strong>URL:</strong> {simulationConfig.defaultUrl}
+                </p>
+              </div>
+            )}
+
+            {!formData.useGlobalSimulation && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="simLabel">Texto do Botão</Label>
+                  <Input
+                    id="simLabel"
+                    value={formData.simulationButtonLabel}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        simulationButtonLabel: e.target.value,
+                      }))
+                    }
+                    placeholder="Ex: Simular Financiamento"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="simUrl">URL Personalizada</Label>
+                  <Input
+                    id="simUrl"
+                    value={formData.simulationButtonUrl}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        simulationButtonUrl: e.target.value,
+                      }))
+                    }
+                    placeholder="https://..."
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Actions */}
+          <div className="flex justify-end gap-3 pt-4 border-t">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit">
+              {isEditing ? "Salvar Alterações" : "Criar Imóvel"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default PropertyFormDialog;
