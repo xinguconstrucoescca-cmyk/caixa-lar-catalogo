@@ -11,6 +11,7 @@ import {
   Search,
   User,
   Loader2,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,7 @@ import PropertyFormDialog from "@/components/admin/PropertyFormDialog";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { publishAllChanges, hasUnpublishedChanges } from "@/services/publishService";
 
 interface PropertyFromDB {
   id: string;
@@ -104,6 +106,9 @@ const AdminDashboard = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [propertyToDelete, setPropertyToDelete] = useState<Property | null>(null);
   const [isLoadingProperties, setIsLoadingProperties] = useState(true);
+  const [publishDialogOpen, setPublishDialogOpen] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [hasPendingChanges, setHasPendingChanges] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
@@ -155,6 +160,19 @@ const AdminDashboard = () => {
     }
   }, [user, isAdmin, toast]);
 
+  // Check for unpublished changes
+  useEffect(() => {
+    const checkChanges = async () => {
+      if (!user || !isAdmin) return;
+      const hasPending = await hasUnpublishedChanges();
+      setHasPendingChanges(hasPending);
+    };
+
+    if (user && isAdmin && !isLoadingProperties) {
+      checkChanges();
+    }
+  }, [user, isAdmin, isLoadingProperties, propertyList]);
+
   const handleLogout = async () => {
     await signOut();
     toast({
@@ -162,6 +180,27 @@ const AdminDashboard = () => {
       description: "Você saiu do painel administrativo.",
     });
     navigate("/admin/login");
+  };
+
+  const handlePublish = async () => {
+    setIsPublishing(true);
+    const result = await publishAllChanges();
+    setIsPublishing(false);
+    setPublishDialogOpen(false);
+
+    if (result.success) {
+      toast({
+        title: "Alterações publicadas",
+        description: "Todas as alterações foram publicadas com sucesso.",
+      });
+      setHasPendingChanges(false);
+    } else {
+      toast({
+        title: "Erro ao publicar",
+        description: result.error || "Não foi possível publicar as alterações.",
+        variant: "destructive",
+      });
+    }
   };
 
   const filteredProperties = propertyList.filter(
@@ -385,10 +424,23 @@ const AdminDashboard = () => {
               className="pl-10"
             />
           </div>
-          <Button className="flex items-center gap-2" onClick={handleNewProperty}>
-            <Plus className="w-4 h-4" />
-            Novo Imóvel
-          </Button>
+          <div className="flex gap-2">
+            <Button className="flex items-center gap-2" onClick={handleNewProperty}>
+              <Plus className="w-4 h-4" />
+              Novo Imóvel
+            </Button>
+            <Button 
+              variant="accent" 
+              className="flex items-center gap-2"
+              onClick={() => setPublishDialogOpen(true)}
+            >
+              <Upload className="w-4 h-4" />
+              Publicar
+              {hasPendingChanges && (
+                <span className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
+              )}
+            </Button>
+          </div>
         </div>
 
         {/* Stats */}
@@ -534,6 +586,35 @@ const AdminDashboard = () => {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Publish Confirmation Dialog */}
+      <AlertDialog open={publishDialogOpen} onOpenChange={setPublishDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publicar alterações?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Todas as alterações salvas (imóveis e configurações do botão de simulação) serão publicadas na página principal. Os visitantes verão as novas informações imediatamente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPublishing}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handlePublish}
+              disabled={isPublishing}
+              className="bg-accent text-accent-foreground hover:bg-accent/90"
+            >
+              {isPublishing ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Publicando...
+                </>
+              ) : (
+                "Confirmar Publicação"
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

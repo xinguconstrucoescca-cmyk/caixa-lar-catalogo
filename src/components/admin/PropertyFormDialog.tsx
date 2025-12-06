@@ -172,10 +172,8 @@ const PropertyFormDialog = ({
 
     onSave(savedProperty);
     toast({
-      title: isEditing ? "Imóvel atualizado" : "Imóvel criado",
-      description: isEditing
-        ? "As alterações foram salvas com sucesso."
-        : "O novo imóvel foi adicionado ao catálogo.",
+      title: isEditing ? "Rascunho atualizado" : "Rascunho criado",
+      description: "As alterações foram salvas. Clique em 'Publicar' para aplicar ao site público.",
     });
     onOpenChange(false);
   };

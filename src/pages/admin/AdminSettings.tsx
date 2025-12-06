@@ -89,8 +89,8 @@ const AdminSettings = () => {
         .upsert({ key: "simulation_button_url", value: buttonUrl }, { onConflict: "key" });
 
       toast({
-        title: "Configurações salvas",
-        description: "As alterações foram aplicadas com sucesso.",
+        title: "Rascunho salvo",
+        description: "As alterações foram salvas. Clique em 'Publicar' no painel de imóveis para aplicar ao site.",
       });
     } catch (err) {
       console.error("Error saving settings:", err);
@@ -232,8 +232,11 @@ const AdminSettings = () => {
                 <div className="pt-4">
                   <Button onClick={handleSave} disabled={isSaving} className="w-full sm:w-auto">
                     <Save className="w-4 h-4" />
-                    {isSaving ? "Salvando..." : "Salvar Alterações"}
+                    {isSaving ? "Salvando..." : "Salvar Rascunho"}
                   </Button>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    As alterações só aparecerão no site após clicar em "Publicar" no painel de imóveis.
+                  </p>
                 </div>
               </div>
             )}
