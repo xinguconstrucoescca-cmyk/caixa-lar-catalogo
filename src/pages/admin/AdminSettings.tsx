@@ -1,28 +1,73 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Home, LogOut, Eye, Save, ExternalLink } from "lucide-react";
+import { Home, LogOut, Eye, Save, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { simulationConfig } from "@/data/properties";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 const AdminSettings = () => {
   const [buttonLabel, setButtonLabel] = useState(simulationConfig.defaultLabel);
   const [buttonUrl, setButtonUrl] = useState(simulationConfig.defaultUrl);
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
 
+  // Check authentication
   useEffect(() => {
-    const isAuthenticated = localStorage.getItem("admin_authenticated");
-    if (!isAuthenticated) {
-      navigate("/admin/login");
+    if (!authLoading) {
+      if (!user) {
+        navigate("/admin/login");
+      } else if (!isAdmin) {
+        toast({
+          title: "Acesso negado",
+          description: "Você não tem permissão para acessar esta área.",
+          variant: "destructive",
+        });
+        navigate("/");
+      }
     }
-  }, [navigate]);
+  }, [user, isAdmin, authLoading, navigate, toast]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("admin_authenticated");
+  // Load settings from database
+  useEffect(() => {
+    const fetchSettings = async () => {
+      if (!user || !isAdmin) return;
+      
+      try {
+        const { data: labelData } = await supabase
+          .from("app_settings")
+          .select("value")
+          .eq("key", "simulation_button_label")
+          .maybeSingle();
+
+        const { data: urlData } = await supabase
+          .from("app_settings")
+          .select("value")
+          .eq("key", "simulation_button_url")
+          .maybeSingle();
+
+        if (labelData?.value) setButtonLabel(labelData.value);
+        if (urlData?.value) setButtonUrl(urlData.value);
+      } catch (err) {
+        console.error("Error fetching settings:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (user && isAdmin) {
+      fetchSettings();
+    }
+  }, [user, isAdmin]);
+
+  const handleLogout = async () => {
+    await signOut();
     toast({
       title: "Logout realizado",
       description: "Você saiu do painel administrativo.",
@@ -30,16 +75,42 @@ const AdminSettings = () => {
     navigate("/admin/login");
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setIsSaving(true);
-    setTimeout(() => {
+    try {
+      // Upsert simulation button label
+      await supabase
+        .from("app_settings")
+        .upsert({ key: "simulation_button_label", value: buttonLabel }, { onConflict: "key" });
+
+      // Upsert simulation button URL
+      await supabase
+        .from("app_settings")
+        .upsert({ key: "simulation_button_url", value: buttonUrl }, { onConflict: "key" });
+
       toast({
         title: "Configurações salvas",
         description: "As alterações foram aplicadas com sucesso.",
       });
+    } catch (err) {
+      console.error("Error saving settings:", err);
+      toast({
+        title: "Erro ao salvar",
+        description: "Não foi possível salvar as configurações.",
+        variant: "destructive",
+      });
+    } finally {
       setIsSaving(false);
-    }, 500);
+    }
   };
+
+  if (authLoading || (!user && !authLoading)) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -91,6 +162,12 @@ const AdminSettings = () => {
             <button className="px-4 py-3 text-sm font-medium border-b-2 border-primary text-primary">
               Configurações
             </button>
+            <Link
+              to="/admin/profile"
+              className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground border-b-2 border-transparent"
+            >
+              Minha Conta
+            </Link>
           </nav>
         </div>
       </div>
@@ -107,53 +184,59 @@ const AdminSettings = () => {
               Configure o texto e o link padrão do botão "Simular Financiamento" exibido nas páginas de imóveis.
             </p>
 
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="buttonLabel">Texto do Botão</Label>
-                <Input
-                  id="buttonLabel"
-                  value={buttonLabel}
-                  onChange={(e) => setButtonLabel(e.target.value)}
-                  placeholder="Ex: Simular Financiamento"
-                />
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="buttonLabel">Texto do Botão</Label>
+                  <Input
+                    id="buttonLabel"
+                    value={buttonLabel}
+                    onChange={(e) => setButtonLabel(e.target.value)}
+                    placeholder="Ex: Simular Financiamento"
+                  />
+                </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="buttonUrl">URL de Destino</Label>
-                <Input
-                  id="buttonUrl"
-                  value={buttonUrl}
-                  onChange={(e) => setButtonUrl(e.target.value)}
-                  placeholder="https://..."
-                />
-                <p className="text-xs text-muted-foreground">
-                  Link para onde o usuário será redirecionado ao clicar no botão.
-                </p>
-              </div>
+                <div className="space-y-2">
+                  <Label htmlFor="buttonUrl">URL de Destino</Label>
+                  <Input
+                    id="buttonUrl"
+                    value={buttonUrl}
+                    onChange={(e) => setButtonUrl(e.target.value)}
+                    placeholder="https://..."
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Link para onde o usuário será redirecionado ao clicar no botão.
+                  </p>
+                </div>
 
-              {/* Preview */}
-              <div className="pt-4 border-t">
-                <p className="text-sm font-medium mb-3">Pré-visualização:</p>
-                <a
-                  href={buttonUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2"
-                >
-                  <Button variant="accent">
-                    {buttonLabel || "Simular Financiamento"}
-                    <ExternalLink className="w-4 h-4" />
+                {/* Preview */}
+                <div className="pt-4 border-t">
+                  <p className="text-sm font-medium mb-3">Pré-visualização:</p>
+                  <a
+                    href={buttonUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2"
+                  >
+                    <Button variant="accent">
+                      {buttonLabel || "Simular Financiamento"}
+                      <ExternalLink className="w-4 h-4" />
+                    </Button>
+                  </a>
+                </div>
+
+                <div className="pt-4">
+                  <Button onClick={handleSave} disabled={isSaving} className="w-full sm:w-auto">
+                    <Save className="w-4 h-4" />
+                    {isSaving ? "Salvando..." : "Salvar Alterações"}
                   </Button>
-                </a>
+                </div>
               </div>
-
-              <div className="pt-4">
-                <Button onClick={handleSave} disabled={isSaving} className="w-full sm:w-auto">
-                  <Save className="w-4 h-4" />
-                  {isSaving ? "Salvando..." : "Salvar Alterações"}
-                </Button>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Info Card */}

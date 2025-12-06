@@ -1,43 +1,106 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Lock } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { z } from "zod";
 
-// Temporary password for demo - in production, use proper auth
-const ADMIN_PASSWORD = "admin123";
+const loginSchema = z.object({
+  email: z.string().email("Email inválido"),
+  password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres"),
+});
 
 const AdminLogin = () => {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { signIn, signUp, user, isAdmin, isLoading: authLoading } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    setTimeout(() => {
-      if (password === ADMIN_PASSWORD) {
-        localStorage.setItem("admin_authenticated", "true");
-        toast({
-          title: "Login realizado com sucesso!",
-          description: "Bem-vindo ao painel administrativo.",
-        });
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (!authLoading && user) {
+      if (isAdmin) {
         navigate("/admin");
       } else {
-        toast({
-          title: "Senha incorreta",
-          description: "Por favor, verifique a senha e tente novamente.",
-          variant: "destructive",
-        });
+        navigate("/");
       }
+    }
+  }, [user, isAdmin, authLoading, navigate]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Validate input
+    const validation = loginSchema.safeParse({ email, password });
+    if (!validation.success) {
+      toast({
+        title: "Erro de validação",
+        description: validation.error.errors[0].message,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      if (isSignUp) {
+        const { error } = await signUp(email, password);
+        if (error) {
+          if (error.message.includes("already registered")) {
+            toast({
+              title: "Email já cadastrado",
+              description: "Este email já possui uma conta. Faça login.",
+              variant: "destructive",
+            });
+          } else {
+            toast({
+              title: "Erro ao criar conta",
+              description: error.message,
+              variant: "destructive",
+            });
+          }
+        } else {
+          toast({
+            title: "Conta criada com sucesso!",
+            description: "Você pode fazer login agora.",
+          });
+          setIsSignUp(false);
+        }
+      } else {
+        const { error } = await signIn(email, password);
+        if (error) {
+          toast({
+            title: "Erro ao fazer login",
+            description: "Email ou senha incorretos.",
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Login realizado com sucesso!",
+            description: "Bem-vindo ao painel administrativo.",
+          });
+        }
+      }
+    } finally {
       setIsLoading(false);
-    }, 500);
+    }
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-hero flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
@@ -48,24 +111,45 @@ const AdminLogin = () => {
             <div className="w-16 h-16 rounded-xl bg-primary mx-auto flex items-center justify-center mb-4">
               <Lock className="w-8 h-8 text-primary-foreground" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">Área Admin</h1>
+            <h1 className="text-2xl font-bold text-foreground">
+              {isSignUp ? "Criar Conta" : "Área Admin"}
+            </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Acesso restrito ao painel administrativo
+              {isSignUp
+                ? "Crie uma conta para acessar o painel"
+                : "Acesso restrito ao painel administrativo"}
             </p>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="password">Senha de Acesso</Label>
+              <Label htmlFor="email">Email</Label>
               <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  className="pl-10"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Senha</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Digite a senha"
-                  className="pr-10"
+                  placeholder="Digite sua senha"
+                  className="pl-10 pr-10"
                   required
                 />
                 <button
@@ -88,15 +172,34 @@ const AdminLogin = () => {
               size="lg"
               disabled={isLoading}
             >
-              {isLoading ? "Entrando..." : "Entrar"}
+              {isLoading
+                ? isSignUp
+                  ? "Criando conta..."
+                  : "Entrando..."
+                : isSignUp
+                ? "Criar Conta"
+                : "Entrar"}
             </Button>
           </form>
 
-          {/* Demo Info */}
-          <div className="mt-6 p-4 bg-muted rounded-lg">
-            <p className="text-xs text-muted-foreground text-center">
-              <strong>Demo:</strong> Senha: admin123
-            </p>
+          {/* Toggle Sign Up / Sign In */}
+          <div className="mt-6 text-center">
+            <button
+              type="button"
+              onClick={() => setIsSignUp(!isSignUp)}
+              className="text-sm text-primary hover:underline"
+            >
+              {isSignUp
+                ? "Já tem uma conta? Faça login"
+                : "Não tem uma conta? Cadastre-se"}
+            </button>
+          </div>
+
+          {/* Back to site */}
+          <div className="mt-4 text-center">
+            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+              ← Voltar ao site
+            </Link>
           </div>
         </div>
       </div>
