@@ -1,10 +1,20 @@
 import { Link } from "react-router-dom";
 import { Bed, Bath, Car, Ruler } from "lucide-react";
-import { Property } from "@/data/properties";
 import { Button } from "@/components/ui/button";
 
 interface PropertyCardProps {
-  property: Property;
+  property: {
+    id: string;
+    title: string;
+    shortDescription: string;
+    location: string;
+    bedrooms: number;
+    bathrooms: number;
+    parking: number;
+    area: number;
+    priceRange?: string;
+    mainImage: string;
+  };
 }
 
 export function PropertyCard({ property }: PropertyCardProps) {
@@ -13,7 +23,7 @@ export function PropertyCard({ property }: PropertyCardProps) {
       {/* Image */}
       <div className="relative aspect-[4/3] overflow-hidden">
         <img
-          src={property.mainImage}
+          src={property.mainImage || "/placeholder.svg"}
           alt={property.title}
           className="w-full h-full object-cover"
         />

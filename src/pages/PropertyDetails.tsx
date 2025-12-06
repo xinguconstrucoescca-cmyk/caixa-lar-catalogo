@@ -1,13 +1,49 @@
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Bed, Bath, Car, Ruler, MapPin } from "lucide-react";
-import { getPropertyById, simulationConfig } from "@/data/properties";
+import { ArrowLeft, Bed, Bath, Car, Ruler, MapPin, Loader2 } from "lucide-react";
+import { getPublishedPropertyById, getPublishedSimulationConfig, PublishedProperty } from "@/services/publishService";
 import { PropertyGallery } from "@/components/property/PropertyGallery";
 import { FloorPlanViewer } from "@/components/property/FloorPlanViewer";
 import { Button } from "@/components/ui/button";
 
 const PropertyDetails = () => {
   const { id } = useParams<{ id: string }>();
-  const property = getPropertyById(id || "");
+  const [property, setProperty] = useState<PublishedProperty | null>(null);
+  const [simulationConfig, setSimulationConfig] = useState({ label: "Simular Financiamento", url: "" });
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!id) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const [propertyData, configData] = await Promise.all([
+          getPublishedPropertyById(id),
+          getPublishedSimulationConfig(),
+        ]);
+
+        setProperty(propertyData);
+        setSimulationConfig(configData);
+      } catch (error) {
+        console.error("Error fetching property:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [id]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!property) {
     return (
@@ -26,8 +62,8 @@ const PropertyDetails = () => {
     );
   }
 
-  const buttonLabel = property.simulationButtonLabel || simulationConfig.defaultLabel;
-  const buttonUrl = property.simulationButtonUrl || simulationConfig.defaultUrl;
+  const buttonLabel = property.simulationButtonLabel || simulationConfig.label;
+  const buttonUrl = property.simulationButtonUrl || simulationConfig.url;
 
   const specs = [
     { icon: Bed, label: "Quartos", value: property.bedrooms },

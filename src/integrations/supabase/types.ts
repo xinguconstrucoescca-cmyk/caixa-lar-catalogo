@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           id: string
           key: string
+          published_value: string | null
           updated_at: string
           value: string
         }
@@ -26,6 +27,7 @@ export type Database = {
           created_at?: string
           id?: string
           key: string
+          published_value?: string | null
           updated_at?: string
           value?: string
         }
@@ -33,6 +35,7 @@ export type Database = {
           created_at?: string
           id?: string
           key?: string
+          published_value?: string | null
           updated_at?: string
           value?: string
         }
@@ -79,6 +82,7 @@ export type Database = {
           main_image: string | null
           parking_spots: number
           price: string | null
+          published_data: Json | null
           short_description: string
           simulation_label: string | null
           simulation_url: string | null
@@ -99,6 +103,7 @@ export type Database = {
           main_image?: string | null
           parking_spots?: number
           price?: string | null
+          published_data?: Json | null
           short_description?: string
           simulation_label?: string | null
           simulation_url?: string | null
@@ -119,6 +124,7 @@ export type Database = {
           main_image?: string | null
           parking_spots?: number
           price?: string | null
+          published_data?: Json | null
           short_description?: string
           simulation_label?: string | null
           simulation_url?: string | null
