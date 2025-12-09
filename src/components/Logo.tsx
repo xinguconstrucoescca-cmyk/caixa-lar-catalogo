@@ -1,4 +1,4 @@
-import caixaAquiLogo from "@/assets/caixa-aqui-logo.png";
+import caixaAquiLogo from "@/assets/caixa-aqui-logo.webp";
 
 interface LogoProps {
   size?: "sm" | "md" | "lg";
@@ -11,12 +11,21 @@ const sizeMap = {
   lg: "h-16 md:h-24",
 };
 
+const dimensionMap = {
+  sm: { width: 60, height: 40 },
+  md: { width: 96, height: 64 },
+  lg: { width: 144, height: 96 },
+};
+
 export function Logo({ size = "sm", className = "" }: LogoProps) {
+  const dimensions = dimensionMap[size];
   return (
     <img
       src={caixaAquiLogo}
       alt="CAIXA aqui - Catálogo de Imóveis"
       className={`object-contain ${sizeMap[size]} ${className}`}
+      width={dimensions.width}
+      height={dimensions.height}
     />
   );
 }

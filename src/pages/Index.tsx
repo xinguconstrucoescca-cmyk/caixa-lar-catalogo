@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { getPublishedProperties, PublishedProperty } from "@/services/publishService";
-import heroBanner from "@/assets/hero-banner.png";
+import heroBanner from "@/assets/hero-banner.webp";
 
 const Index = () => {
   const [properties, setProperties] = useState<PublishedProperty[]>([]);
@@ -31,6 +31,9 @@ const Index = () => {
           src={heroBanner}
           alt="Caixa - A maior parceira da habitação do Brasil"
           className="w-full h-full object-cover"
+          width={1920}
+          height={640}
+          fetchPriority="high"
         />
         <div className="absolute inset-0 bg-gradient-hero opacity-60" />
         <div className="absolute inset-0 flex items-center justify-center">
