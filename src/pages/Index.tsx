@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { getPublishedProperties, PublishedProperty } from "@/services/publishService";
-import heroBanner from "@/assets/hero-banner.webp";
+// Hero banner is preloaded in index.html from public folder for LCP optimization
+const heroBanner = "/hero-banner.webp";
 
 const Index = () => {
   const [properties, setProperties] = useState<PublishedProperty[]>([]);
