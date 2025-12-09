@@ -1,4 +1,5 @@
-import caixaAquiLogo from "@/assets/caixa-aqui-logo.webp";
+// Logo served from public folder for better LCP
+const caixaAquiLogo = "/caixa-aqui-logo.webp";
 
 interface LogoProps {
   size?: "sm" | "md" | "lg";
