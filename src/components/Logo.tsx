@@ -1,5 +1,5 @@
-// Logo served from public folder for better LCP - optimized for web
-const caixaAquiLogo = "/caixa-aqui-logo-optimized.webp";
+// Logo served from public folder for better LCP
+const caixaAquiLogo = "/caixa-aqui-logo.png";
 
 interface LogoProps {
   size?: "sm" | "md" | "lg";
@@ -7,15 +7,15 @@ interface LogoProps {
 }
 
 const sizeMap = {
-  sm: "h-8 md:h-10",
-  md: "h-12 md:h-16",
-  lg: "h-16 md:h-24",
+  sm: "h-12 md:h-14",
+  md: "h-16 md:h-20",
+  lg: "h-20 md:h-28",
 };
 
 const dimensionMap = {
-  sm: { width: 60, height: 40 },
-  md: { width: 96, height: 64 },
-  lg: { width: 144, height: 96 },
+  sm: { width: 84, height: 56 },
+  md: { width: 120, height: 80 },
+  lg: { width: 168, height: 112 },
 };
 
 export function Logo({ size = "sm", className = "" }: LogoProps) {
