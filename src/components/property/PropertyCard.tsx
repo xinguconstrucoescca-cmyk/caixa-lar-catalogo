@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { Bed, Bath, Car, Ruler } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface PropertyCardProps {
   property: {
@@ -18,6 +20,23 @@ interface PropertyCardProps {
 }
 
 export function PropertyCard({ property }: PropertyCardProps) {
+  const [builderLogoUrl, setBuilderLogoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchBuilderLogo = async () => {
+      const { data } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", "builder_logo_url")
+        .maybeSingle();
+      
+      if (data?.value) {
+        setBuilderLogoUrl(data.value);
+      }
+    };
+    fetchBuilderLogo();
+  }, []);
+
   return (
     <article className="card-property">
       {/* Image */}
@@ -27,6 +46,16 @@ export function PropertyCard({ property }: PropertyCardProps) {
           alt={property.title}
           className="w-full h-full object-cover"
         />
+        {/* Builder Logo Overlay */}
+        {builderLogoUrl && (
+          <div className="absolute bottom-3 right-3 w-16 h-16 bg-background/80 rounded-lg p-1.5 shadow-lg backdrop-blur-sm">
+            <img 
+              src={builderLogoUrl} 
+              alt="Construtora" 
+              className="w-full h-full object-contain"
+            />
+          </div>
+        )}
         {property.priceRange && (
           <div className="absolute top-3 left-3">
             <span className="chip-accent font-semibold text-xs">
