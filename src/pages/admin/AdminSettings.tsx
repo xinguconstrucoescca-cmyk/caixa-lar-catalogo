@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Home, LogOut, Eye, Save, ExternalLink, Loader2 } from "lucide-react";
+import { Home, LogOut, Eye, Save, ExternalLink, Loader2, Upload, Trash2, ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,8 +12,11 @@ import { supabase } from "@/integrations/supabase/client";
 const AdminSettings = () => {
   const [buttonLabel, setButtonLabel] = useState(simulationConfig.defaultLabel);
   const [buttonUrl, setButtonUrl] = useState(simulationConfig.defaultUrl);
+  const [builderLogoUrl, setBuilderLogoUrl] = useState<string | null>(null);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
@@ -52,8 +55,15 @@ const AdminSettings = () => {
           .eq("key", "simulation_button_url")
           .maybeSingle();
 
+        const { data: logoData } = await supabase
+          .from("app_settings")
+          .select("value")
+          .eq("key", "builder_logo_url")
+          .maybeSingle();
+
         if (labelData?.value) setButtonLabel(labelData.value);
         if (urlData?.value) setButtonUrl(urlData.value);
+        if (logoData?.value) setBuilderLogoUrl(logoData.value);
       } catch (err) {
         console.error("Error fetching settings:", err);
       } finally {
@@ -65,6 +75,90 @@ const AdminSettings = () => {
       fetchSettings();
     }
   }, [user, isAdmin]);
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type (PNG for transparency support)
+    if (!file.type.includes('png') && !file.type.includes('webp')) {
+      toast({
+        title: "Formato inválido",
+        description: "Use uma imagem PNG ou WebP com fundo transparente.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploadingLogo(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `builder-logo.${fileExt}`;
+
+      // Upload to storage
+      const { error: uploadError } = await supabase.storage
+        .from('builder-logos')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('builder-logos')
+        .getPublicUrl(fileName);
+
+      // Save URL to app_settings
+      await supabase
+        .from("app_settings")
+        .upsert({ key: "builder_logo_url", value: publicUrl }, { onConflict: "key" });
+
+      setBuilderLogoUrl(publicUrl);
+      
+      toast({
+        title: "Logo enviado",
+        description: "O logo da construtora foi atualizado com sucesso.",
+      });
+    } catch (err) {
+      console.error("Error uploading logo:", err);
+      toast({
+        title: "Erro ao enviar",
+        description: "Não foi possível enviar o logo.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingLogo(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleRemoveLogo = async () => {
+    try {
+      // Remove from storage
+      await supabase.storage
+        .from('builder-logos')
+        .remove(['builder-logo.png', 'builder-logo.webp']);
+
+      // Remove from settings
+      await supabase
+        .from("app_settings")
+        .delete()
+        .eq("key", "builder_logo_url");
+
+      setBuilderLogoUrl(null);
+      
+      toast({
+        title: "Logo removido",
+        description: "O logo da construtora foi removido.",
+      });
+    } catch (err) {
+      console.error("Error removing logo:", err);
+      toast({
+        title: "Erro ao remover",
+        description: "Não foi possível remover o logo.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleLogout = async () => {
     await signOut();
@@ -176,6 +270,78 @@ const AdminSettings = () => {
       <main className="container mx-auto px-4 py-6">
         <div className="max-w-2xl">
           <h1 className="text-2xl font-bold mb-6">Configurações</h1>
+
+          {/* Builder Logo Settings */}
+          <div className="bg-card rounded-xl p-6 shadow-sm mb-6">
+            <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+              <ImageIcon className="w-5 h-5" />
+              Logo da Construtora
+            </h2>
+            <p className="text-sm text-muted-foreground mb-6">
+              Adicione o logo da construtora (PNG ou WebP com fundo transparente) para ser exibido sobre as imagens do catálogo.
+            </p>
+
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {builderLogoUrl ? (
+                  <div className="space-y-4">
+                    <div className="relative w-32 h-32 bg-muted rounded-lg flex items-center justify-center overflow-hidden border-2 border-dashed border-border">
+                      <img 
+                        src={builderLogoUrl} 
+                        alt="Logo da construtora" 
+                        className="max-w-full max-h-full object-contain"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploadingLogo}
+                      >
+                        <Upload className="w-4 h-4" />
+                        Alterar Logo
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={handleRemoveLogo}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Remover
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div 
+                    className="w-full h-32 bg-muted rounded-lg flex flex-col items-center justify-center border-2 border-dashed border-border cursor-pointer hover:border-primary transition-colors"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    {isUploadingLogo ? (
+                      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                    ) : (
+                      <>
+                        <Upload className="w-8 h-8 text-muted-foreground mb-2" />
+                        <span className="text-sm text-muted-foreground">Clique para enviar o logo</span>
+                        <span className="text-xs text-muted-foreground mt-1">PNG ou WebP com fundo transparente</span>
+                      </>
+                    )}
+                  </div>
+                )}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/webp"
+                  className="hidden"
+                  onChange={handleLogoUpload}
+                />
+              </div>
+            )}
+          </div>
 
           {/* Simulation Button Settings */}
           <div className="bg-card rounded-xl p-6 shadow-sm">
