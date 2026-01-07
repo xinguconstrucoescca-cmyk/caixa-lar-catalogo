@@ -21,12 +21,14 @@ const dimensionMap = {
 export function Logo({ size = "sm", className = "" }: LogoProps) {
   const dimensions = dimensionMap[size];
   return (
-    <img
-      src={caixaAquiLogo}
-      alt="CAIXA aqui - Catálogo de Imóveis"
-      className={`object-contain ${sizeMap[size]} ${className}`}
-      width={dimensions.width}
-      height={dimensions.height}
-    />
+    <div className={`bg-white rounded-lg p-2 ${className}`}>
+      <img
+        src={caixaAquiLogo}
+        alt="CAIXA aqui - Catálogo de Imóveis"
+        className={`object-contain ${sizeMap[size]}`}
+        width={dimensions.width}
+        height={dimensions.height}
+      />
+    </div>
   );
 }
