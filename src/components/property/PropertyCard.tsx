@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Bed, Bath, Car, Ruler } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getBuilderLogoUrl } from "@/services/builderLogoService";
 
 interface PropertyCardProps {
   property: {
@@ -23,18 +23,8 @@ export function PropertyCard({ property }: PropertyCardProps) {
   const [builderLogoUrl, setBuilderLogoUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchBuilderLogo = async () => {
-      const { data } = await supabase
-        .from("app_settings")
-        .select("value")
-        .eq("key", "builder_logo_url")
-        .maybeSingle();
-      
-      if (data?.value) {
-        setBuilderLogoUrl(data.value);
-      }
-    };
-    fetchBuilderLogo();
+    // Uses cached service - only fetches once for all cards
+    getBuilderLogoUrl().then(setBuilderLogoUrl);
   }, []);
 
   return (

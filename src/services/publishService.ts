@@ -38,45 +38,40 @@ interface PublishedDataJson {
 }
 
 /**
- * Fetch published properties for public display
- * Only returns properties where published_data exists and status is active
+ * Fetch published properties for public display (optimized for listing)
+ * Fetches only essential fields to reduce payload size
+ * Only returns properties where status is active
  */
 export async function getPublishedProperties(): Promise<PublishedProperty[]> {
+  // Fetch from direct columns instead of published_data JSONB to avoid loading images
   const { data, error } = await supabase
     .from("properties")
-    .select("id, published_data")
-    .not("published_data", "is", null);
+    .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image")
+    .eq("status", "active");
 
   if (error) {
     console.error("Error fetching published properties:", error);
     return [];
   }
 
-  const properties: PublishedProperty[] = [];
-
-  for (const row of data || []) {
-    const pd = row.published_data as unknown as PublishedDataJson | null;
-    if (!pd || pd.status !== "active") continue;
-
-    properties.push({
-      id: row.id,
-      title: pd.title,
-      shortDescription: pd.short_description,
-      fullDescription: pd.full_description,
-      location: pd.location,
-      bedrooms: pd.bedrooms,
-      bathrooms: pd.bathrooms,
-      parking: pd.parking_spots,
-      area: pd.floor_area,
-      priceRange: pd.price || undefined,
-      status: pd.status as "active" | "inactive",
-      mainImage: pd.main_image || "",
-      galleryImages: pd.gallery_images || [],
-      floorPlanImage: pd.floor_plan_image || undefined,
-      simulationButtonLabel: pd.simulation_label || undefined,
-      simulationButtonUrl: pd.simulation_url || undefined,
-    });
-  }
+  const properties: PublishedProperty[] = (data || []).map((row) => ({
+    id: row.id,
+    title: row.title,
+    shortDescription: row.short_description,
+    fullDescription: "", // Not needed for listing
+    location: row.location,
+    bedrooms: row.bedrooms,
+    bathrooms: row.bathrooms,
+    parking: row.parking_spots,
+    area: row.floor_area,
+    priceRange: row.price || undefined,
+    status: row.status as "active" | "inactive",
+    mainImage: row.main_image || "",
+    galleryImages: [], // Not needed for listing
+    floorPlanImage: undefined, // Not needed for listing
+    simulationButtonLabel: undefined,
+    simulationButtonUrl: undefined,
+  }));
 
   return properties;
 }
