@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { X, Upload, Trash2, Plus, ExternalLink } from "lucide-react";
+import { X, Upload, Trash2, Plus, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Property, simulationConfig } from "@/data/properties";
 import { useToast } from "@/hooks/use-toast";
+import { uploadImage, deleteImage, isBase64Image } from "@/services/imageUploadService";
 
 interface PropertyFormDialogProps {
   open: boolean;
@@ -37,6 +38,7 @@ const PropertyFormDialog = ({
 }: PropertyFormDialogProps) => {
   const { toast } = useToast();
   const isEditing = !!property;
+  const [isUploading, setIsUploading] = useState(false);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -99,31 +101,64 @@ const PropertyFormDialog = ({
     }
   }, [property, open]);
 
-  const handleImageUpload = (
+  const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     type: "main" | "gallery" | "floorplan"
   ) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        if (type === "main") {
-          setFormData((prev) => ({ ...prev, mainImage: base64 }));
-        } else if (type === "floorplan") {
-          setFormData((prev) => ({ ...prev, floorPlanImage: base64 }));
-        } else if (type === "gallery") {
-          setFormData((prev) => ({
-            ...prev,
-            galleryImages: [...prev.galleryImages, base64],
-          }));
+    if (!file) return;
+
+    setIsUploading(true);
+    
+    try {
+      const url = await uploadImage(file, type === "floorplan" ? "floorplan" : type);
+      
+      if (!url) {
+        toast({
+          title: "Erro no upload",
+          description: "Não foi possível fazer upload da imagem. Tente novamente.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (type === "main") {
+        // Delete old image if it's from storage (not base64)
+        if (formData.mainImage && !isBase64Image(formData.mainImage)) {
+          await deleteImage(formData.mainImage);
         }
-      };
-      reader.readAsDataURL(file);
+        setFormData((prev) => ({ ...prev, mainImage: url }));
+      } else if (type === "floorplan") {
+        if (formData.floorPlanImage && !isBase64Image(formData.floorPlanImage)) {
+          await deleteImage(formData.floorPlanImage);
+        }
+        setFormData((prev) => ({ ...prev, floorPlanImage: url }));
+      } else if (type === "gallery") {
+        setFormData((prev) => ({
+          ...prev,
+          galleryImages: [...prev.galleryImages, url],
+        }));
+      }
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({
+        title: "Erro no upload",
+        description: "Ocorreu um erro ao fazer upload da imagem.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      // Reset the input
+      e.target.value = "";
     }
   };
 
-  const removeGalleryImage = (index: number) => {
+  const removeGalleryImage = async (index: number) => {
+    const imageUrl = formData.galleryImages[index];
+    // Only delete from storage if it's not a base64 image
+    if (imageUrl && !isBase64Image(imageUrl)) {
+      await deleteImage(imageUrl);
+    }
     setFormData((prev) => ({
       ...prev,
       galleryImages: prev.galleryImages.filter((_, i) => i !== index),
@@ -354,7 +389,15 @@ const PropertyFormDialog = ({
 
           {/* Images */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Imagens</h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg font-semibold">Imagens</h3>
+              {isUploading && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Enviando...</span>
+                </div>
+              )}
+            </div>
 
             {/* Main Image */}
             <div className="space-y-2">
@@ -369,22 +412,26 @@ const PropertyFormDialog = ({
                     />
                     <button
                       type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({ ...prev, mainImage: "" }))
-                      }
+                      onClick={async () => {
+                        if (!isBase64Image(formData.mainImage)) {
+                          await deleteImage(formData.mainImage);
+                        }
+                        setFormData((prev) => ({ ...prev, mainImage: "" }));
+                      }}
                       className="absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full"
                     >
                       <X className="w-3 h-3" />
                     </button>
                   </div>
                 ) : (
-                  <label className="flex flex-col items-center justify-center w-32 h-24 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                  <label className={`flex flex-col items-center justify-center w-32 h-24 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}>
                     <Upload className="w-6 h-6 text-muted-foreground" />
                     <span className="text-xs text-muted-foreground mt-1">Upload</span>
                     <input
                       type="file"
                       accept="image/*"
                       className="hidden"
+                      disabled={isUploading}
                       onChange={(e) => handleImageUpload(e, "main")}
                     />
                   </label>
@@ -412,13 +459,14 @@ const PropertyFormDialog = ({
                     </button>
                   </div>
                 ))}
-                <label className="flex flex-col items-center justify-center w-24 h-18 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                <label className={`flex flex-col items-center justify-center w-24 h-18 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}>
                   <Plus className="w-5 h-5 text-muted-foreground" />
                   <span className="text-xs text-muted-foreground">Adicionar</span>
                   <input
                     type="file"
                     accept="image/*"
                     className="hidden"
+                    disabled={isUploading}
                     onChange={(e) => handleImageUpload(e, "gallery")}
                   />
                 </label>
@@ -438,22 +486,26 @@ const PropertyFormDialog = ({
                     />
                     <button
                       type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({ ...prev, floorPlanImage: "" }))
-                      }
+                      onClick={async () => {
+                        if (!isBase64Image(formData.floorPlanImage)) {
+                          await deleteImage(formData.floorPlanImage);
+                        }
+                        setFormData((prev) => ({ ...prev, floorPlanImage: "" }));
+                      }}
                       className="absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full"
                     >
                       <X className="w-3 h-3" />
                     </button>
                   </div>
                 ) : (
-                  <label className="flex flex-col items-center justify-center w-32 h-24 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                  <label className={`flex flex-col items-center justify-center w-32 h-24 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}>
                     <Upload className="w-6 h-6 text-muted-foreground" />
                     <span className="text-xs text-muted-foreground mt-1">Upload</span>
                     <input
                       type="file"
                       accept="image/*"
                       className="hidden"
+                      disabled={isUploading}
                       onChange={(e) => handleImageUpload(e, "floorplan")}
                     />
                   </label>
