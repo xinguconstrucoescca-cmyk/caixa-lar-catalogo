@@ -38,13 +38,11 @@ export function PropertyCard({ property }: PropertyCardProps) {
         />
         {/* Builder Logo Overlay */}
         {builderLogoUrl && (
-          <div className="absolute bottom-3 right-3 w-16 h-16 bg-background/80 rounded-lg p-1.5 shadow-lg backdrop-blur-sm">
-            <img 
-              src={builderLogoUrl} 
-              alt="Construtora" 
-              className="w-full h-full object-contain"
-            />
-          </div>
+          <img 
+            src={builderLogoUrl} 
+            alt="Construtora" 
+            className="absolute bottom-3 right-3 w-16 h-16 object-contain drop-shadow-lg"
+          />
         )}
         {property.priceRange && (
           <div className="absolute top-3 left-3">

@@ -8,6 +8,7 @@ import { simulationConfig } from "@/data/properties";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { clearBuilderLogoCache } from "@/services/builderLogoService";
 
 const AdminSettings = () => {
   const [buttonLabel, setButtonLabel] = useState(simulationConfig.defaultLabel);
@@ -113,6 +114,7 @@ const AdminSettings = () => {
         .upsert({ key: "builder_logo_url", value: publicUrl }, { onConflict: "key" });
 
       setBuilderLogoUrl(publicUrl);
+      clearBuilderLogoCache();
       
       toast({
         title: "Logo enviado",
@@ -145,6 +147,7 @@ const AdminSettings = () => {
         .eq("key", "builder_logo_url");
 
       setBuilderLogoUrl(null);
+      clearBuilderLogoCache();
       
       toast({
         title: "Logo removido",
