@@ -125,17 +125,18 @@ export async function getPublishedSimulationConfig(): Promise<{ label: string; u
   };
 
   try {
-    const { data: labelData } = await supabase
-      .from("app_settings")
-      .select("published_value")
-      .eq("key", "simulation_button_label")
-      .maybeSingle();
-
-    const { data: urlData } = await supabase
-      .from("app_settings")
-      .select("published_value")
-      .eq("key", "simulation_button_url")
-      .maybeSingle();
+    const [{ data: labelData }, { data: urlData }] = await Promise.all([
+      supabase
+        .from("app_settings")
+        .select("published_value")
+        .eq("key", "simulation_button_label")
+        .maybeSingle(),
+      supabase
+        .from("app_settings")
+        .select("published_value")
+        .eq("key", "simulation_button_url")
+        .maybeSingle(),
+    ]);
 
     return {
       label: labelData?.published_value || defaultConfig.label,

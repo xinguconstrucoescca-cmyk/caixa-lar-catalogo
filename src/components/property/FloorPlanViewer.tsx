@@ -27,6 +27,8 @@ export function FloorPlanViewer({ image, title }: FloorPlanViewerProps) {
             src={image}
             alt={`Planta baixa - ${title}`}
             className="w-full rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+            loading="lazy"
+            decoding="async"
             onClick={() => setIsZoomed(true)}
           />
           <button

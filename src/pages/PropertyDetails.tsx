@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Bed, Bath, Car, Ruler, MapPin, Loader2 } from "lucide-react";
-import { getPublishedPropertyById, getPublishedSimulationConfig, PublishedProperty } from "@/services/publishService";
+import { getPublishedPropertyById, getPublishedSimulationConfig } from "@/services/publishService";
+import { queryKeys } from "@/lib/queryKeys";
 import { PropertyGallery } from "@/components/property/PropertyGallery";
 import { FloorPlanViewer } from "@/components/property/FloorPlanViewer";
 import { Button } from "@/components/ui/button";
@@ -9,34 +10,20 @@ import { RichTextRenderer } from "@/components/ui/rich-text-renderer";
 
 const PropertyDetails = () => {
   const { id } = useParams<{ id: string }>();
-  const [property, setProperty] = useState<PublishedProperty | null>(null);
-  const [simulationConfig, setSimulationConfig] = useState({ label: "Simular Financiamento", url: "" });
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!id) {
-        setIsLoading(false);
-        return;
-      }
+  const { data: property, isLoading: propertyLoading } = useQuery({
+    queryKey: queryKeys.property(id!),
+    queryFn: () => getPublishedPropertyById(id!),
+    enabled: !!id,
+  });
 
-      try {
-        const [propertyData, configData] = await Promise.all([
-          getPublishedPropertyById(id),
-          getPublishedSimulationConfig(),
-        ]);
+  const { data: simulationConfig = { label: "Simular Financiamento", url: "" }, isLoading: configLoading } = useQuery({
+    queryKey: queryKeys.simulationConfig(),
+    queryFn: getPublishedSimulationConfig,
+    staleTime: 1000 * 60 * 10, // config changes rarely
+  });
 
-        setProperty(propertyData);
-        setSimulationConfig(configData);
-      } catch (error) {
-        console.error("Error fetching property:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [id]);
+  const isLoading = propertyLoading || configLoading;
 
   if (isLoading) {
     return (

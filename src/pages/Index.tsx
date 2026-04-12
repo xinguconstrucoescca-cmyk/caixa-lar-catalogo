@@ -1,28 +1,24 @@
-import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { PropertyCard } from "@/components/property/PropertyCard";
-import { getPublishedProperties, PublishedProperty } from "@/services/publishService";
+import { getPublishedProperties } from "@/services/publishService";
+import { getBuilderLogoUrl } from "@/services/builderLogoService";
+import { queryKeys } from "@/lib/queryKeys";
+import { Loader2 } from "lucide-react";
+
 // Hero banner optimized for LCP performance
 const heroBanner = "/hero-banner-optimized.webp";
 
 const Index = () => {
-  const [properties, setProperties] = useState<PublishedProperty[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: properties = [], isLoading } = useQuery({
+    queryKey: queryKeys.properties(),
+    queryFn: getPublishedProperties,
+  });
 
-  useEffect(() => {
-    const fetchProperties = async () => {
-      try {
-        const publishedProperties = await getPublishedProperties();
-        setProperties(publishedProperties);
-      } catch (error) {
-        console.error("Error fetching properties:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchProperties();
-  }, []);
+  const { data: builderLogoUrl = null } = useQuery({
+    queryKey: queryKeys.builderLogo(),
+    queryFn: getBuilderLogoUrl,
+    staleTime: 1000 * 60 * 30, // builder logo rarely changes
+  });
 
   return (
     <div className="min-h-screen">
@@ -62,7 +58,7 @@ const Index = () => {
             {/* Property Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {properties.map((property) => (
-                <PropertyCard key={property.id} property={property} />
+                <PropertyCard key={property.id} property={property} builderLogoUrl={builderLogoUrl} />
               ))}
             </div>
 

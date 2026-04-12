@@ -1,5 +1,5 @@
-// Logo served from public folder for better LCP
-const caixaAquiLogo = "/caixa-aqui-logo.png";
+// Logo served from public folder for better LCP — optimized WebP (9.9KB vs 173KB PNG)
+const caixaAquiLogo = "/caixa-aqui-logo-optimized.webp";
 
 interface LogoProps {
   size?: "sm" | "md" | "lg";

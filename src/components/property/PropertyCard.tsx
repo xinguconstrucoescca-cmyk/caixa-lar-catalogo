@@ -1,8 +1,6 @@
 import { Link } from "react-router-dom";
 import { Bed, Bath, Car, Ruler } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
-import { getBuilderLogoUrl } from "@/services/builderLogoService";
 
 interface PropertyCardProps {
   property: {
@@ -17,16 +15,10 @@ interface PropertyCardProps {
     priceRange?: string;
     mainImage: string;
   };
+  builderLogoUrl?: string | null;
 }
 
-export function PropertyCard({ property }: PropertyCardProps) {
-  const [builderLogoUrl, setBuilderLogoUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Uses cached service - only fetches once for all cards
-    getBuilderLogoUrl().then(setBuilderLogoUrl);
-  }, []);
-
+export function PropertyCard({ property, builderLogoUrl }: PropertyCardProps) {
   return (
     <article className="card-property">
       {/* Image */}
@@ -35,13 +27,17 @@ export function PropertyCard({ property }: PropertyCardProps) {
           src={property.mainImage || "/placeholder.svg"}
           alt={property.title}
           className="w-full h-full object-cover"
+          loading="lazy"
+          decoding="async"
         />
         {/* Builder Logo Overlay */}
         {builderLogoUrl && (
-          <img 
-            src={builderLogoUrl} 
-            alt="Construtora" 
+          <img
+            src={builderLogoUrl}
+            alt="Construtora"
             className="absolute bottom-3 right-3 w-16 h-16 object-contain drop-shadow-lg"
+            loading="lazy"
+            decoding="async"
           />
         )}
         {property.priceRange && (
@@ -58,7 +54,7 @@ export function PropertyCard({ property }: PropertyCardProps) {
         <h3 className="font-bold text-lg text-foreground line-clamp-1">
           {property.title}
         </h3>
-        
+
         <p className="text-muted-foreground text-sm line-clamp-2">
           {property.shortDescription}
         </p>
