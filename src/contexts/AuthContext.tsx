@@ -38,38 +38,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        // Defer admin check with setTimeout to avoid deadlock
-        if (session?.user) {
-          setTimeout(() => {
-            checkAdminRole(session.user.id).then(setIsAdmin);
-          }, 0);
-        } else {
+    let isMounted = true;
+    let lastUserId: string | null = null;
+
+    const applySession = async (session: Session | null) => {
+      if (!isMounted) return;
+      setSession(session);
+      setUser(session?.user ?? null);
+
+      const userId = session?.user?.id ?? null;
+      if (userId !== lastUserId) {
+        lastUserId = userId;
+        if (userId) {
+          const isAdminResult = await checkAdminRole(userId);
+          if (isMounted) setIsAdmin(isAdminResult);
+        } else if (isMounted) {
           setIsAdmin(false);
         }
-        
-        setIsLoading(false);
+      }
+      if (isMounted) setIsLoading(false);
+    };
+
+    // Initial session (covers reloads quickly)
+    supabase.auth.getSession().then(({ data: { session } }) => applySession(session));
+
+    // Subscribe to subsequent auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        // Defer to avoid running supabase calls inside the listener (deadlock guard)
+        setTimeout(() => applySession(session), 0);
       }
     );
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        checkAdminRole(session.user.id).then(setIsAdmin);
-      }
-      
-      setIsLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signIn = async (email: string, password: string) => {

@@ -42,29 +42,24 @@ const AdminSettings = () => {
   useEffect(() => {
     const fetchSettings = async () => {
       if (!user || !isAdmin) return;
-      
+
       try {
-        const { data: labelData } = await supabase
+        const { data } = await supabase
           .from("app_settings")
-          .select("value")
-          .eq("key", "simulation_button_label")
-          .maybeSingle();
+          .select("key, value")
+          .in("key", [
+            "simulation_button_label",
+            "simulation_button_url",
+            "builder_logo_url",
+          ]);
 
-        const { data: urlData } = await supabase
-          .from("app_settings")
-          .select("value")
-          .eq("key", "simulation_button_url")
-          .maybeSingle();
-
-        const { data: logoData } = await supabase
-          .from("app_settings")
-          .select("value")
-          .eq("key", "builder_logo_url")
-          .maybeSingle();
-
-        if (labelData?.value) setButtonLabel(labelData.value);
-        if (urlData?.value) setButtonUrl(urlData.value);
-        if (logoData?.value) setBuilderLogoUrl(logoData.value);
+        const map = new Map((data || []).map((r) => [r.key, r.value]));
+        const label = map.get("simulation_button_label");
+        const url = map.get("simulation_button_url");
+        const logo = map.get("builder_logo_url");
+        if (label) setButtonLabel(label);
+        if (url) setButtonUrl(url);
+        if (logo) setBuilderLogoUrl(logo);
       } catch (err) {
         console.error("Error fetching settings:", err);
       } finally {
