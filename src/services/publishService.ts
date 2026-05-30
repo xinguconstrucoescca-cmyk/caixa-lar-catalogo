@@ -125,21 +125,15 @@ export async function getPublishedSimulationConfig(): Promise<{ label: string; u
   };
 
   try {
-    const { data: labelData } = await supabase
+    const { data } = await supabase
       .from("app_settings")
-      .select("published_value")
-      .eq("key", "simulation_button_label")
-      .maybeSingle();
+      .select("key, published_value")
+      .in("key", ["simulation_button_label", "simulation_button_url"]);
 
-    const { data: urlData } = await supabase
-      .from("app_settings")
-      .select("published_value")
-      .eq("key", "simulation_button_url")
-      .maybeSingle();
-
+    const map = new Map((data || []).map((r) => [r.key, r.published_value]));
     return {
-      label: labelData?.published_value || defaultConfig.label,
-      url: urlData?.published_value || defaultConfig.url,
+      label: map.get("simulation_button_label") || defaultConfig.label,
+      url: map.get("simulation_button_url") || defaultConfig.url,
     };
   } catch (error) {
     console.error("Error fetching published simulation config:", error);

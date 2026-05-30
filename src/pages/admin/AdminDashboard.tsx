@@ -133,11 +133,13 @@ const AdminDashboard = () => {
   useEffect(() => {
     const fetchProperties = async () => {
       if (!user || !isAdmin) return;
-      
+
       try {
         const { data, error } = await supabase
           .from("properties")
-          .select("*")
+          .select(
+            "id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url"
+          )
           .order("created_at", { ascending: false });
 
         if (error) throw error;

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Bed, Bath, Car, Ruler, MapPin, Loader2 } from "lucide-react";
-import { getPublishedPropertyById, getPublishedSimulationConfig, PublishedProperty } from "@/services/publishService";
+import { getPublishedPropertyById, getPublishedSimulationConfig } from "@/services/publishService";
 import { PropertyGallery } from "@/components/property/PropertyGallery";
 import { FloorPlanViewer } from "@/components/property/FloorPlanViewer";
 import { Button } from "@/components/ui/button";
@@ -9,36 +9,20 @@ import { RichTextRenderer } from "@/components/ui/rich-text-renderer";
 
 const PropertyDetails = () => {
   const { id } = useParams<{ id: string }>();
-  const [property, setProperty] = useState<PublishedProperty | null>(null);
-  const [simulationConfig, setSimulationConfig] = useState({ label: "Simular Financiamento", url: "" });
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!id) {
-        setIsLoading(false);
-        return;
-      }
+  const { data: property, isLoading: isLoadingProperty } = useQuery({
+    queryKey: ["published-property", id],
+    queryFn: () => (id ? getPublishedPropertyById(id) : Promise.resolve(null)),
+    enabled: !!id,
+  });
 
-      try {
-        const [propertyData, configData] = await Promise.all([
-          getPublishedPropertyById(id),
-          getPublishedSimulationConfig(),
-        ]);
+  const { data: simulationConfig = { label: "Simular Financiamento", url: "" } } = useQuery({
+    queryKey: ["published-simulation-config"],
+    queryFn: getPublishedSimulationConfig,
+    staleTime: 30 * 60 * 1000,
+  });
 
-        setProperty(propertyData);
-        setSimulationConfig(configData);
-      } catch (error) {
-        console.error("Error fetching property:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [id]);
-
-  if (isLoading) {
+  if (isLoadingProperty) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

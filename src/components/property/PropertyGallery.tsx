@@ -33,6 +33,10 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
             src={images[currentIndex]}
             alt={`${title} - Imagem ${currentIndex + 1}`}
             className="w-full h-full object-cover cursor-pointer"
+            width={1280}
+            height={720}
+            decoding="async"
+            fetchPriority="high"
             onClick={() => setIsZoomed(true)}
           />
           
@@ -91,6 +95,10 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
                   src={image}
                   alt={`Thumbnail ${index + 1}`}
                   className="w-full h-full object-cover"
+                  width={80}
+                  height={64}
+                  loading="lazy"
+                  decoding="async"
                 />
               </button>
             ))}
@@ -115,6 +123,7 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
               src={images[currentIndex]}
               alt={`${title} - Ampliada`}
               className="max-w-full max-h-[85vh] object-contain"
+              decoding="async"
             />
           </div>
         </DialogContent>
