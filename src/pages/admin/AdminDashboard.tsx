@@ -11,6 +11,7 @@ import {
   Search,
   User,
   Loader2,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,6 +106,8 @@ const AdminDashboard = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [propertyToDelete, setPropertyToDelete] = useState<Property | null>(null);
   const [isLoadingProperties, setIsLoadingProperties] = useState(true);
+  const [publishDialogOpen, setPublishDialogOpen] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
@@ -165,6 +168,18 @@ const AdminDashboard = () => {
       description: "Você saiu do painel administrativo.",
     });
     navigate("/admin/login");
+  };
+
+  const handlePublish = async () => {
+    setIsPublishing(true);
+    const result = await publishAllChanges();
+    setIsPublishing(false);
+    setPublishDialogOpen(false);
+    if (result.success) {
+      toast({ title: "Alterações publicadas", description: "Todas as alterações foram publicadas com sucesso." });
+    } else {
+      toast({ title: "Erro ao publicar", description: result.error || "Não foi possível publicar.", variant: "destructive" });
+    }
   };
 
   const filteredProperties = propertyList.filter(
@@ -399,10 +414,20 @@ const AdminDashboard = () => {
               className="pl-10"
             />
           </div>
-          <Button className="flex items-center gap-2" onClick={handleNewProperty}>
-            <Plus className="w-4 h-4" />
-            Novo Imóvel
-          </Button>
+          <div className="flex gap-2">
+            <Button className="flex items-center gap-2" onClick={handleNewProperty}>
+              <Plus className="w-4 h-4" />
+              Novo Imóvel
+            </Button>
+            <Button
+              variant="accent"
+              className="flex items-center gap-2"
+              onClick={() => setPublishDialogOpen(true)}
+            >
+              <Upload className="w-4 h-4" />
+              Publicar
+            </Button>
+          </div>
         </div>
 
         {/* Stats */}
@@ -530,6 +555,32 @@ const AdminDashboard = () => {
         property={editingProperty}
         onSave={handleSaveProperty}
       />
+
+      {/* Publish Confirmation Dialog */}
+      <AlertDialog open={publishDialogOpen} onOpenChange={setPublishDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publicar alterações?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Todas as alterações salvas serão publicadas e os visitantes verão as novas informações imediatamente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPublishing}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handlePublish}
+              disabled={isPublishing}
+              className="bg-accent text-accent-foreground hover:bg-accent/90"
+            >
+              {isPublishing ? (
+                <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Publicando...</>
+              ) : (
+                "Confirmar Publicação"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
