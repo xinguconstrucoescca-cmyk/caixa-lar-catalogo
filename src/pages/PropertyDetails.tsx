@@ -51,9 +51,9 @@ const PropertyDetails = () => {
   const buttonUrl = property.simulationButtonUrl || simulationConfig.url;
 
   const specs = [
-    { icon: Bed, label: "Quartos", value: property.bedrooms },
-    { icon: Bath, label: "Banheiros", value: property.bathrooms },
-    { icon: Car, label: "Vagas", value: property.parking },
+    { icon: Bed, label: property.bedrooms === 1 ? "Quarto" : "Quartos", value: property.bedrooms },
+    { icon: Bath, label: property.bathrooms === 1 ? "Banheiro" : "Banheiros", value: property.bathrooms },
+    { icon: Car, label: property.parking === 1 ? "Vaga" : "Vagas", value: property.parking },
     { icon: Ruler, label: "Área", value: `${property.area}m²` },
   ];
 
@@ -135,34 +135,42 @@ const PropertyDetails = () => {
               <p className="text-sm text-muted-foreground mb-6">
                 Simule o financiamento deste imóvel e descubra as melhores condições com a CAIXA.
               </p>
-              <a
-                href={buttonUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block"
-              >
-                <Button variant="accent" size="lg" className="w-full">
+              {buttonUrl ? (
+                <a
+                  href={buttonUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block"
+                >
+                  <Button variant="accent" size="lg" className="w-full">
+                    {buttonLabel}
+                  </Button>
+                </a>
+              ) : (
+                <Button variant="accent" size="lg" className="w-full" disabled>
                   {buttonLabel}
                 </Button>
-              </a>
+              )}
             </div>
           </div>
         </div>
       </div>
 
       {/* Floating CTA - Mobile */}
-      <div className="floating-cta lg:hidden">
-        <a
-          href={buttonUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block"
-        >
-          <Button variant="accent" size="xl" className="w-full shadow-glow">
-            {buttonLabel}
-          </Button>
-        </a>
-      </div>
+      {buttonUrl && (
+        <div className="floating-cta lg:hidden">
+          <a
+            href={buttonUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block"
+          >
+            <Button variant="accent" size="xl" className="w-full shadow-glow">
+              {buttonLabel}
+            </Button>
+          </a>
+        </div>
+      )}
     </div>
   );
 };
