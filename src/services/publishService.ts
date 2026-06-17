@@ -146,54 +146,54 @@ export async function getPublishedSimulationConfig(): Promise<{ label: string; u
  */
 export async function publishAllChanges(): Promise<{ success: boolean; error?: string }> {
   try {
+    // 1. Fetch all properties and update published_data for each
     const { data: properties, error: fetchError } = await supabase
       .from("properties")
       .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url");
 
     if (fetchError) throw fetchError;
 
-    if (properties && properties.length > 0) {
-      const updates = properties.map((prop) => ({
-        id: prop.id,
-        published_data: {
-          title: prop.title,
-          short_description: prop.short_description,
-          full_description: prop.full_description,
-          location: prop.location,
-          bedrooms: prop.bedrooms,
-          bathrooms: prop.bathrooms,
-          parking_spots: prop.parking_spots,
-          floor_area: prop.floor_area,
-          price: prop.price,
-          status: prop.status,
-          main_image: prop.main_image,
-          gallery_images: prop.gallery_images,
-          floor_plan_image: prop.floor_plan_image,
-          simulation_label: prop.simulation_label,
-          simulation_url: prop.simulation_url,
-        },
-      }));
-
+    for (const prop of properties || []) {
       const { error: updateError } = await supabase
         .from("properties")
-        .upsert(updates, { onConflict: "id" });
+        .update({
+          published_data: {
+            title: prop.title,
+            short_description: prop.short_description,
+            full_description: prop.full_description,
+            location: prop.location,
+            bedrooms: prop.bedrooms,
+            bathrooms: prop.bathrooms,
+            parking_spots: prop.parking_spots,
+            floor_area: prop.floor_area,
+            price: prop.price,
+            status: prop.status,
+            main_image: prop.main_image,
+            gallery_images: prop.gallery_images,
+            floor_plan_image: prop.floor_plan_image,
+            simulation_label: prop.simulation_label,
+            simulation_url: prop.simulation_url,
+          },
+        })
+        .eq("id", prop.id);
 
       if (updateError) throw updateError;
     }
 
+    // 2. Publish settings
     const { data: settings, error: settingsError } = await supabase
       .from("app_settings")
       .select("id, value");
 
     if (settingsError) throw settingsError;
 
-    if (settings && settings.length > 0) {
-      const settingUpdates = settings.map((s) => ({ id: s.id, published_value: s.value }));
-      const { error: settingsUpdateError } = await supabase
+    for (const setting of settings || []) {
+      const { error: updateError } = await supabase
         .from("app_settings")
-        .upsert(settingUpdates, { onConflict: "id" });
+        .update({ published_value: setting.value })
+        .eq("id", setting.id);
 
-      if (settingsUpdateError) throw settingsUpdateError;
+      if (updateError) throw updateError;
     }
 
     return { success: true };
