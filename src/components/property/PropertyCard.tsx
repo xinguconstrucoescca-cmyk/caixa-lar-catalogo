@@ -70,15 +70,15 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
         <div className="flex flex-wrap gap-2">
           <span className="chip text-xs">
             <Bed className="w-3.5 h-3.5" />
-            {property.bedrooms} Quartos
+            {property.bedrooms} {property.bedrooms === 1 ? "Quarto" : "Quartos"}
           </span>
           <span className="chip text-xs">
             <Bath className="w-3.5 h-3.5" />
-            {property.bathrooms} Banh.
+            {property.bathrooms} {property.bathrooms === 1 ? "Banheiro" : "Banheiros"}
           </span>
           <span className="chip text-xs">
             <Car className="w-3.5 h-3.5" />
-            {property.parking} Vaga
+            {property.parking} {property.parking === 1 ? "Vaga" : "Vagas"}
           </span>
           <span className="chip text-xs">
             <Ruler className="w-3.5 h-3.5" />

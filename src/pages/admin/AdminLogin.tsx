@@ -20,12 +20,11 @@ const AdminLogin = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { signIn, signUp, user, isAdmin, isLoading: authLoading } = useAuth();
+  const { signIn, user, isAdmin, isLoading: authLoading } = useAuth();
 
   const handleForgotPassword = async () => {
     if (!email) {
@@ -71,7 +70,6 @@ const AdminLogin = () => {
     }
   };
 
-  // Redirect if already authenticated
   useEffect(() => {
     if (!authLoading && user) {
       if (isAdmin) {
@@ -84,8 +82,7 @@ const AdminLogin = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Validate input
+
     const validation = loginSchema.safeParse({ email, password });
     if (!validation.success) {
       toast({
@@ -97,45 +94,19 @@ const AdminLogin = () => {
     }
 
     setIsLoading(true);
-
     try {
-      if (isSignUp) {
-        const { error } = await signUp(email, password);
-        if (error) {
-          if (error.message.includes("already registered")) {
-            toast({
-              title: "Email já cadastrado",
-              description: "Este email já possui uma conta. Faça login.",
-              variant: "destructive",
-            });
-          } else {
-            toast({
-              title: "Erro ao criar conta",
-              description: error.message,
-              variant: "destructive",
-            });
-          }
-        } else {
-          toast({
-            title: "Conta criada com sucesso!",
-            description: "Você pode fazer login agora.",
-          });
-          setIsSignUp(false);
-        }
+      const { error } = await signIn(email, password);
+      if (error) {
+        toast({
+          title: "Erro ao fazer login",
+          description: "Email ou senha incorretos.",
+          variant: "destructive",
+        });
       } else {
-        const { error } = await signIn(email, password);
-        if (error) {
-          toast({
-            title: "Erro ao fazer login",
-            description: "Email ou senha incorretos.",
-            variant: "destructive",
-          });
-        } else {
-          toast({
-            title: "Login realizado com sucesso!",
-            description: "Bem-vindo ao painel administrativo.",
-          });
-        }
+        toast({
+          title: "Login realizado com sucesso!",
+          description: "Bem-vindo ao painel administrativo.",
+        });
       }
     } finally {
       setIsLoading(false);
@@ -154,35 +125,30 @@ const AdminLogin = () => {
     <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="bg-card rounded-2xl shadow-xl p-8">
-          {/* Logo */}
           <div className="text-center mb-8">
             <div className="flex justify-center mb-4">
               <Logo size="lg" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">
-              {isSignUp ? "Criar Conta" : "Área Admin"}
-            </h1>
+            <h1 className="text-2xl font-bold text-foreground">Área Admin</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              {isSignUp
-                ? "Crie uma conta para acessar o painel"
-                : "Acesso restrito ao painel administrativo"}
+              Acesso restrito ao painel administrativo
             </p>
           </div>
 
-          {/* Form */}
           {isForgotPassword ? (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email-reset">Email</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
-                    id="email"
+                    id="email-reset"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="seu@email.com"
                     className="pl-10"
+                    autoComplete="email"
                     required
                   />
                 </div>
@@ -221,13 +187,23 @@ const AdminLogin = () => {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="seu@email.com"
                     className="pl-10"
+                    autoComplete="email"
                     required
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password">Senha</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Senha</Label>
+                  <button
+                    type="button"
+                    onClick={() => setIsForgotPassword(true)}
+                    className="text-sm text-muted-foreground hover:text-primary"
+                  >
+                    Esqueci minha senha
+                  </button>
+                </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -237,11 +213,13 @@ const AdminLogin = () => {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Digite sua senha"
                     className="pl-10 pr-10"
+                    autoComplete="current-password"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? (
@@ -253,51 +231,17 @@ const AdminLogin = () => {
                 </div>
               </div>
 
-              {!isSignUp && (
-                <div className="text-right">
-                  <button
-                    type="button"
-                    onClick={() => setIsForgotPassword(true)}
-                    className="text-sm text-muted-foreground hover:text-primary"
-                  >
-                    Esqueci minha senha
-                  </button>
-                </div>
-              )}
-
               <Button
                 type="submit"
                 className="w-full"
                 size="lg"
                 disabled={isLoading}
               >
-                {isLoading
-                  ? isSignUp
-                    ? "Criando conta..."
-                    : "Entrando..."
-                  : isSignUp
-                  ? "Criar Conta"
-                  : "Entrar"}
+                {isLoading ? "Entrando..." : "Entrar"}
               </Button>
             </form>
           )}
 
-          {/* Toggle Sign Up / Sign In */}
-          {!isForgotPassword && (
-            <div className="mt-6 text-center">
-              <button
-                type="button"
-                onClick={() => setIsSignUp(!isSignUp)}
-                className="text-sm text-primary hover:underline"
-              >
-                {isSignUp
-                  ? "Já tem uma conta? Faça login"
-                  : "Não tem uma conta? Cadastre-se"}
-              </button>
-            </div>
-          )}
-
-          {/* Back to site */}
           <div className="mt-4 text-center">
             <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
               ← Voltar ao site

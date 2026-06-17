@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { clearBuilderLogoCache } from "@/services/builderLogoService";
+import { publishAllChanges } from "@/services/publishService";
 
 const AdminSettings = () => {
   const [buttonLabel, setButtonLabel] = useState(simulationConfig.defaultLabel);
@@ -110,7 +111,8 @@ const AdminSettings = () => {
 
       setBuilderLogoUrl(publicUrl);
       clearBuilderLogoCache();
-      
+      publishAllChanges();
+
       toast({
         title: "Logo enviado",
         description: "O logo da construtora foi atualizado com sucesso.",
@@ -143,7 +145,8 @@ const AdminSettings = () => {
 
       setBuilderLogoUrl(null);
       clearBuilderLogoCache();
-      
+      publishAllChanges();
+
       toast({
         title: "Logo removido",
         description: "O logo da construtora foi removido.",
@@ -180,9 +183,11 @@ const AdminSettings = () => {
         .from("app_settings")
         .upsert({ key: "simulation_button_url", value: buttonUrl }, { onConflict: "key" });
 
+      publishAllChanges();
+
       toast({
-        title: "Rascunho salvo",
-        description: "As alterações foram salvas. Clique em 'Publicar' no painel de imóveis para aplicar ao site.",
+        title: "Configurações salvas",
+        description: "As alterações foram salvas e publicadas no site.",
       });
     } catch (err) {
       console.error("Error saving settings:", err);
@@ -396,21 +401,17 @@ const AdminSettings = () => {
                 <div className="pt-4">
                   <Button onClick={handleSave} disabled={isSaving} className="w-full sm:w-auto">
                     <Save className="w-4 h-4" />
-                    {isSaving ? "Salvando..." : "Salvar Rascunho"}
+                    {isSaving ? "Salvando..." : "Salvar"}
                   </Button>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    As alterações só aparecerão no site após clicar em "Publicar" no painel de imóveis.
-                  </p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Info Card */}
           <div className="bg-muted rounded-xl p-6 mt-6">
             <h3 className="font-medium mb-2">Configuração por Imóvel</h3>
             <p className="text-sm text-muted-foreground">
-              Você também pode definir um texto e link personalizados para cada imóvel individualmente na página de edição do imóvel. Quando não configurado, o imóvel usará estas configurações padrão.
+              Você também pode definir texto e link personalizados para cada imóvel na página de edição. Quando não configurado, o imóvel usará estas configurações padrão.
             </p>
           </div>
         </div>
