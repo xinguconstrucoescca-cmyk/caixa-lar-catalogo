@@ -7,15 +7,15 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import Index from "./pages/Index";
-import PropertyDetails from "./pages/PropertyDetails";
-import NotFound from "./pages/NotFound";
 
-// Lazy load admin routes to reduce initial bundle size
+// Lazy load detail page and all admin routes to keep initial bundle minimal
+const PropertyDetails = lazy(() => import("./pages/PropertyDetails"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 const AdminProfile = lazy(() => import("./pages/admin/AdminProfile"));
 const ResetPassword = lazy(() => import("./pages/admin/ResetPassword"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({
   defaultOptions: {

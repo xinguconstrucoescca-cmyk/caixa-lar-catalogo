@@ -137,6 +137,8 @@
     @apply bg-card rounded-xl overflow-hidden;
     box-shadow: var(--shadow-card);
     @apply transition-all duration-300 hover:scale-[1.02];
+    contain: layout style;
+    will-change: transform;
   }
 
   .card-property:hover {
@@ -166,6 +168,14 @@
 }
 
 @layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
   .text-gradient-primary {
     background: var(--gradient-primary);
     -webkit-background-clip: text;

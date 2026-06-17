@@ -142,124 +142,19 @@ export async function getPublishedSimulationConfig(): Promise<{ label: string; u
 }
 
 /**
- * Publish all draft data (properties and settings)
- * This copies current draft state to published state
+ * Publish all draft data via a single RPC call (no N+1 queries)
  */
 export async function publishAllChanges(): Promise<{ success: boolean; error?: string }> {
   try {
-    // 1. Update all properties: copy current fields to published_data
-    const { data: properties, error: fetchError } = await supabase
-      .from("properties")
-      .select("*");
-
-    if (fetchError) throw fetchError;
-
-    // Update each property's published_data with current values
-    for (const prop of properties || []) {
-      const publishedData = {
-        title: prop.title,
-        short_description: prop.short_description,
-        full_description: prop.full_description,
-        location: prop.location,
-        bedrooms: prop.bedrooms,
-        bathrooms: prop.bathrooms,
-        parking_spots: prop.parking_spots,
-        floor_area: prop.floor_area,
-        price: prop.price,
-        status: prop.status,
-        main_image: prop.main_image,
-        gallery_images: prop.gallery_images,
-        floor_plan_image: prop.floor_plan_image,
-        simulation_label: prop.simulation_label,
-        simulation_url: prop.simulation_url,
-      };
-
-      const { error: updateError } = await supabase
-        .from("properties")
-        .update({ published_data: publishedData })
-        .eq("id", prop.id);
-
-      if (updateError) throw updateError;
-    }
-
-    // 2. Update app_settings: copy value to published_value
-    const { data: settings, error: settingsError } = await supabase
-      .from("app_settings")
-      .select("*");
-
-    if (settingsError) throw settingsError;
-
-    for (const setting of settings || []) {
-      const { error: updateError } = await supabase
-        .from("app_settings")
-        .update({ published_value: setting.value })
-        .eq("id", setting.id);
-
-      if (updateError) throw updateError;
-    }
-
+    const { error } = await supabase.rpc("publish_all_changes");
+    if (error) throw error;
     return { success: true };
   } catch (error) {
     console.error("Error publishing changes:", error);
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : "Erro desconhecido ao publicar" 
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Erro desconhecido ao publicar",
     };
   }
 }
 
-/**
- * Check if there are unpublished changes
- */
-export async function hasUnpublishedChanges(): Promise<boolean> {
-  try {
-    // Check properties for differences
-    const { data: properties } = await supabase
-      .from("properties")
-      .select("title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, published_data");
-
-    for (const prop of properties || []) {
-      const pd = prop.published_data as unknown as PublishedDataJson | null;
-      
-      // New property never published
-      if (!pd) return true;
-      
-      // Check if any field differs
-      if (
-        pd.title !== prop.title ||
-        pd.short_description !== prop.short_description ||
-        pd.full_description !== prop.full_description ||
-        pd.location !== prop.location ||
-        pd.bedrooms !== prop.bedrooms ||
-        pd.bathrooms !== prop.bathrooms ||
-        pd.parking_spots !== prop.parking_spots ||
-        pd.floor_area !== prop.floor_area ||
-        pd.price !== prop.price ||
-        pd.status !== prop.status ||
-        pd.main_image !== prop.main_image ||
-        pd.floor_plan_image !== prop.floor_plan_image ||
-        pd.simulation_label !== prop.simulation_label ||
-        pd.simulation_url !== prop.simulation_url ||
-        JSON.stringify(pd.gallery_images) !== JSON.stringify(prop.gallery_images)
-      ) {
-        return true;
-      }
-    }
-
-    // Check settings
-    const { data: settings } = await supabase
-      .from("app_settings")
-      .select("value, published_value");
-
-    for (const setting of settings || []) {
-      if (setting.value !== setting.published_value) {
-        return true;
-      }
-    }
-
-    return false;
-  } catch (error) {
-    console.error("Error checking unpublished changes:", error);
-    return false;
-  }
-}
