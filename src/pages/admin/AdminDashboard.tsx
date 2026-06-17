@@ -12,6 +12,8 @@ import {
   User,
   Loader2,
   Upload,
+  Download,
+  FolderOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,6 +110,9 @@ const AdminDashboard = () => {
   const [isLoadingProperties, setIsLoadingProperties] = useState(true);
   const [publishDialogOpen, setPublishDialogOpen] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
@@ -179,6 +184,88 @@ const AdminDashboard = () => {
       toast({ title: "Alterações publicadas", description: "Todas as alterações foram publicadas com sucesso." });
     } else {
       toast({ title: "Erro ao publicar", description: result.error || "Não foi possível publicar.", variant: "destructive" });
+    }
+  };
+
+  const handleExportBackup = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("properties")
+        .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, created_at, updated_at")
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+
+      const backup = {
+        version: 1,
+        exported_at: new Date().toISOString(),
+        properties: data || [],
+      };
+
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup_imoveis_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      toast({ title: "Backup exportado", description: `${data?.length || 0} imóveis exportados com sucesso.` });
+    } catch (err) {
+      toast({ title: "Erro ao exportar", description: "Não foi possível gerar o backup.", variant: "destructive" });
+    }
+  };
+
+  const handleImportBackup = async () => {
+    if (!importFile) return;
+    setIsImporting(true);
+    try {
+      const text = await importFile.text();
+      const backup = JSON.parse(text);
+      const properties: PropertyFromDB[] = backup.version === 1 ? backup.properties : backup;
+
+      if (!Array.isArray(properties) || properties.length === 0) {
+        throw new Error("Arquivo de backup inválido ou sem imóveis.");
+      }
+
+      let imported = 0;
+      for (const p of properties) {
+        const { error } = await supabase.from("properties").upsert({
+          id: p.id,
+          title: p.title,
+          short_description: p.short_description,
+          full_description: p.full_description,
+          location: p.location,
+          bedrooms: p.bedrooms,
+          bathrooms: p.bathrooms,
+          parking_spots: p.parking_spots,
+          floor_area: p.floor_area,
+          price: p.price,
+          status: p.status,
+          main_image: p.main_image,
+          gallery_images: p.gallery_images,
+          floor_plan_image: p.floor_plan_image,
+          simulation_label: p.simulation_label,
+          simulation_url: p.simulation_url,
+        }, { onConflict: "id" });
+
+        if (!error) imported++;
+      }
+
+      // Reload list
+      const { data: fresh } = await supabase
+        .from("properties")
+        .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url")
+        .order("created_at", { ascending: false });
+      setPropertyList((fresh || []).map(mapDbToProperty));
+
+      toast({ title: "Backup importado", description: `${imported} de ${properties.length} imóveis importados.` });
+      setImportDialogOpen(false);
+      setImportFile(null);
+    } catch (err) {
+      toast({ title: "Erro ao importar", description: err instanceof Error ? err.message : "Arquivo inválido.", variant: "destructive" });
+    } finally {
+      setIsImporting(false);
     }
   };
 
@@ -414,10 +501,20 @@ const AdminDashboard = () => {
               className="pl-10"
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button className="flex items-center gap-2" onClick={handleNewProperty}>
               <Plus className="w-4 h-4" />
               Novo Imóvel
+            </Button>
+            <Button variant="outline" className="flex items-center gap-2" onClick={handleExportBackup}>
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Exportar Backup</span>
+              <span className="sm:hidden">Backup</span>
+            </Button>
+            <Button variant="outline" className="flex items-center gap-2" onClick={() => setImportDialogOpen(true)}>
+              <FolderOpen className="w-4 h-4" />
+              <span className="hidden sm:inline">Importar Backup</span>
+              <span className="sm:hidden">Importar</span>
             </Button>
             <Button
               variant="accent"
@@ -576,6 +673,44 @@ const AdminDashboard = () => {
                 <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Publicando...</>
               ) : (
                 "Confirmar Publicação"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Import Backup Dialog */}
+      <AlertDialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Importar Backup</AlertDialogTitle>
+            <AlertDialogDescription>
+              Selecione o arquivo <strong>.json</strong> de backup. Os imóveis existentes com o mesmo ID serão atualizados; os novos serão inseridos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="py-2">
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="w-full text-sm border rounded-lg p-2 cursor-pointer"
+              onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
+            />
+            {importFile && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Arquivo: {importFile.name} ({(importFile.size / 1024 / 1024).toFixed(1)} MB)
+              </p>
+            )}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isImporting} onClick={() => setImportFile(null)}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleImportBackup}
+              disabled={!importFile || isImporting}
+            >
+              {isImporting ? (
+                <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Importando...</>
+              ) : (
+                "Importar"
               )}
             </AlertDialogAction>
           </AlertDialogFooter>
