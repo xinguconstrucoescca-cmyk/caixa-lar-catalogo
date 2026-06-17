@@ -77,14 +77,15 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
 }
 
 /**
- * Fetch a single published property by ID
+ * Fetch a single published property by ID.
+ * Uses published_data when available, falls back to direct columns so newly
+ * created (not yet published) active properties are still visible.
  */
 export async function getPublishedPropertyById(id: string): Promise<PublishedProperty | null> {
   const { data, error } = await supabase
     .from("properties")
-    .select("id, published_data")
+    .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, published_data")
     .eq("id", id)
-    .not("published_data", "is", null)
     .maybeSingle();
 
   if (error || !data) {
@@ -93,25 +94,49 @@ export async function getPublishedPropertyById(id: string): Promise<PublishedPro
   }
 
   const pd = data.published_data as unknown as PublishedDataJson | null;
-  if (!pd || pd.status !== "active") return null;
 
+  // If published_data exists, use it (canonical published snapshot)
+  if (pd) {
+    if (pd.status !== "active") return null;
+    return {
+      id: data.id,
+      title: pd.title,
+      shortDescription: pd.short_description,
+      fullDescription: pd.full_description,
+      location: pd.location,
+      bedrooms: pd.bedrooms,
+      bathrooms: pd.bathrooms,
+      parking: pd.parking_spots,
+      area: pd.floor_area,
+      priceRange: pd.price || undefined,
+      status: pd.status as "active" | "inactive",
+      mainImage: pd.main_image || "",
+      galleryImages: pd.gallery_images || [],
+      floorPlanImage: pd.floor_plan_image || undefined,
+      simulationButtonLabel: pd.simulation_label || undefined,
+      simulationButtonUrl: pd.simulation_url || undefined,
+    };
+  }
+
+  // Fallback: use direct columns for properties not yet published
+  if (data.status !== "active") return null;
   return {
     id: data.id,
-    title: pd.title,
-    shortDescription: pd.short_description,
-    fullDescription: pd.full_description,
-    location: pd.location,
-    bedrooms: pd.bedrooms,
-    bathrooms: pd.bathrooms,
-    parking: pd.parking_spots,
-    area: pd.floor_area,
-    priceRange: pd.price || undefined,
-    status: pd.status as "active" | "inactive",
-    mainImage: pd.main_image || "",
-    galleryImages: pd.gallery_images || [],
-    floorPlanImage: pd.floor_plan_image || undefined,
-    simulationButtonLabel: pd.simulation_label || undefined,
-    simulationButtonUrl: pd.simulation_url || undefined,
+    title: data.title,
+    shortDescription: data.short_description,
+    fullDescription: data.full_description,
+    location: data.location,
+    bedrooms: data.bedrooms,
+    bathrooms: data.bathrooms,
+    parking: data.parking_spots,
+    area: data.floor_area,
+    priceRange: data.price || undefined,
+    status: data.status as "active" | "inactive",
+    mainImage: data.main_image || "",
+    galleryImages: (data.gallery_images as string[]) || [],
+    floorPlanImage: (data.floor_plan_image as string) || undefined,
+    simulationButtonLabel: (data.simulation_label as string) || undefined,
+    simulationButtonUrl: (data.simulation_url as string) || undefined,
   };
 }
 
