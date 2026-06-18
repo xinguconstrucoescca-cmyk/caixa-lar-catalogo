@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { logVisit } from "@/services/visitorService";
 import { ArrowLeft, Bed, Bath, Car, Ruler, MapPin, Loader2 } from "lucide-react";
 import { getPublishedPropertyById, getPublishedSimulationConfig } from "@/services/publishService";
 import { PropertyGallery } from "@/components/property/PropertyGallery";
@@ -9,6 +11,8 @@ import { RichTextRenderer } from "@/components/ui/rich-text-renderer";
 
 const PropertyDetails = () => {
   const { id } = useParams<{ id: string }>();
+
+  useEffect(() => { logVisit(`/imovel/${id}`); }, [id]);
 
   const { data: property, isLoading: isLoadingProperty } = useQuery({
     queryKey: ["published-property", id],

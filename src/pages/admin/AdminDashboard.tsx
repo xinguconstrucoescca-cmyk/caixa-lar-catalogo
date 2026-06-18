@@ -521,6 +521,12 @@ const AdminDashboard = () => {
             >
               Minha Conta
             </Link>
+            <Link
+              to="/admin/visitors"
+              className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground border-b-2 border-transparent"
+            >
+              Visitantes
+            </Link>
           </nav>
         </div>
       </div>
