@@ -13,7 +13,6 @@ import {
   AlignCenter,
   AlignRight,
 } from "lucide-react";
-import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 
 interface RichTextEditorProps {
@@ -79,15 +78,24 @@ export function RichTextEditor({
     children: React.ReactNode;
     ariaLabel: string;
   }) => (
-    <Toggle
-      size="sm"
-      pressed={isActive}
-      onPressedChange={onClick}
+    <button
+      type="button"
       aria-label={ariaLabel}
-      className="h-8 w-8 p-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+      aria-pressed={isActive}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        onClick();
+      }}
+      className={cn(
+        "inline-flex items-center justify-center h-8 w-8 rounded-md text-sm transition-colors",
+        "hover:bg-muted hover:text-foreground",
+        isActive
+          ? "bg-primary text-primary-foreground"
+          : "text-muted-foreground"
+      )}
     >
       {children}
-    </Toggle>
+    </button>
   );
 
   return (

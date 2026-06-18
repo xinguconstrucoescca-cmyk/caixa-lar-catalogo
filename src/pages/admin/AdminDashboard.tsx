@@ -62,6 +62,7 @@ interface PropertyFromDB {
   floor_plan_image: string | null;
   simulation_label: string | null;
   simulation_url: string | null;
+  card_image_urls: string[] | null;
 }
 
 interface Property {
@@ -81,6 +82,7 @@ interface Property {
   floorPlanImage?: string;
   simulationButtonLabel?: string;
   simulationButtonUrl?: string;
+  cardImageUrls?: string[];
 }
 
 const mapDbToProperty = (db: PropertyFromDB): Property => ({
@@ -100,6 +102,7 @@ const mapDbToProperty = (db: PropertyFromDB): Property => ({
   floorPlanImage: db.floor_plan_image || undefined,
   simulationButtonLabel: db.simulation_label || undefined,
   simulationButtonUrl: db.simulation_url || undefined,
+  cardImageUrls: db.card_image_urls || [],
 });
 
 const AdminDashboard = () => {
@@ -146,7 +149,7 @@ const AdminDashboard = () => {
         const { data, error } = await supabase
           .from("properties")
           .select(
-            "id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url"
+            "id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, card_image_urls"
           )
           .order("created_at", { ascending: false });
 
@@ -209,7 +212,7 @@ const AdminDashboard = () => {
         // Reload list to reflect new URLs
         const { data: fresh } = await supabase
           .from("properties")
-          .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url")
+          .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, card_image_urls")
           .order("created_at", { ascending: false });
         setPropertyList((fresh || []).map(mapDbToProperty));
       }
@@ -286,7 +289,7 @@ const AdminDashboard = () => {
       // Reload list
       const { data: fresh } = await supabase
         .from("properties")
-        .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url")
+        .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, card_image_urls")
         .order("created_at", { ascending: false });
       setPropertyList((fresh || []).map(mapDbToProperty));
 
