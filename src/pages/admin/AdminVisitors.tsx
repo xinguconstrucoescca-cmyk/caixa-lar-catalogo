@@ -1,47 +1,78 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Home, LogOut, Eye, User, Loader2, RefreshCw, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  Home, LogOut, Eye, User, Loader2, RefreshCw, Trash2,
+  ChevronLeft, ChevronRight, Ban, ShieldOff, Monitor, Smartphone, Tablet,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { getTopIps, getAllVisits, clearVisitorLogs, IpStat, VisitRow } from "@/services/visitorService";
+import {
+  getTopIps, getAllVisits, clearVisitorLogs,
+  getBlockedIps, blockIp, unblockIp,
+  IpStat, VisitRow, BlockedIp,
+} from "@/services/visitorService";
 
 const PAGE_SIZE = 100;
-
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+const DeviceIcon = ({ type }: { type?: string }) => {
+  if (type === "mobile") return <Smartphone className="w-3.5 h-3.5" />;
+  if (type === "tablet") return <Tablet className="w-3.5 h-3.5" />;
+  return <Monitor className="w-3.5 h-3.5" />;
+};
+
+const referrerLabel = (ref?: string) => {
+  if (!ref) return "Direto";
+  try {
+    const host = new URL(ref).hostname.replace("www.", "");
+    if (host.includes("google")) return "Google";
+    if (host.includes("facebook") || host.includes("fb.")) return "Facebook";
+    if (host.includes("instagram")) return "Instagram";
+    if (host.includes("whatsapp")) return "WhatsApp";
+    return host;
+  } catch {
+    return ref.slice(0, 30);
+  }
+};
+
+type Tab = "top" | "all" | "blocked";
 
 const AdminVisitors = () => {
   const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  const [tab, setTab] = useState<Tab>("top");
   const [topIps, setTopIps] = useState<IpStat[]>([]);
   const [allVisits, setAllVisits] = useState<VisitRow[]>([]);
   const [totalVisits, setTotalVisits] = useState(0);
+  const [blockedIps, setBlockedIps] = useState<BlockedIp[]>([]);
   const [page, setPage] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isClearOpen, setIsClearOpen] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
+
+  // Block IP dialog
+  const [blockTarget, setBlockTarget] = useState<string | null>(null);
+  const [blockReason, setBlockReason] = useState("");
+  const [isBlocking, setIsBlocking] = useState(false);
+
+  // Unblock confirmation
+  const [unblockTarget, setUnblockTarget] = useState<BlockedIp | null>(null);
 
   useEffect(() => {
     if (!authLoading && (!user || !isAdmin)) navigate("/admin/login");
@@ -49,13 +80,15 @@ const AdminVisitors = () => {
 
   const loadData = async (p = page) => {
     setIsLoading(true);
-    const [tops, visits] = await Promise.all([
+    const [tops, visits, blocked] = await Promise.all([
       getTopIps(50),
       getAllVisits(p, PAGE_SIZE),
+      getBlockedIps(),
     ]);
     setTopIps(tops);
     setAllVisits(visits.rows);
     setTotalVisits(visits.total);
+    setBlockedIps(blocked);
     setIsLoading(false);
   };
 
@@ -69,22 +102,44 @@ const AdminVisitors = () => {
     setIsClearing(false);
     setIsClearOpen(false);
     if (ok) {
-      toast({ title: "Logs apagados", description: "Todos os registros de visitas foram removidos." });
-      setTopIps([]);
-      setAllVisits([]);
-      setTotalVisits(0);
-      setPage(0);
+      toast({ title: "Logs apagados", description: "Todos os registros foram removidos." });
+      setTopIps([]); setAllVisits([]); setTotalVisits(0); setPage(0);
     } else {
-      toast({ title: "Erro", description: "Não foi possível apagar os logs.", variant: "destructive" });
+      toast({ title: "Erro", description: "Não foi possível apagar.", variant: "destructive" });
     }
   };
 
-  const handleLogout = async () => {
-    await signOut();
-    navigate("/admin/login");
+  const handleBlock = async () => {
+    if (!blockTarget) return;
+    setIsBlocking(true);
+    const ok = await blockIp(blockTarget, blockReason || undefined);
+    setIsBlocking(false);
+    if (ok) {
+      toast({ title: "IP bloqueado", description: `${blockTarget} foi bloqueado.` });
+      const blocked = await getBlockedIps();
+      setBlockedIps(blocked);
+    } else {
+      toast({ title: "Erro", description: "IP já bloqueado ou erro ao salvar.", variant: "destructive" });
+    }
+    setBlockTarget(null);
+    setBlockReason("");
   };
 
+  const handleUnblock = async () => {
+    if (!unblockTarget) return;
+    const ok = await unblockIp(unblockTarget.id);
+    if (ok) {
+      toast({ title: "IP desbloqueado", description: `${unblockTarget.ip} foi liberado.` });
+      setBlockedIps((prev) => prev.filter((b) => b.id !== unblockTarget.id));
+    } else {
+      toast({ title: "Erro", variant: "destructive" });
+    }
+    setUnblockTarget(null);
+  };
+
+  const handleLogout = async () => { await signOut(); navigate("/admin/login"); };
   const totalPages = Math.ceil(totalVisits / PAGE_SIZE);
+  const blockedSet = new Set(blockedIps.map((b) => b.ip));
 
   if (authLoading || (!user && !authLoading)) {
     return (
@@ -112,38 +167,35 @@ const AdminVisitors = () => {
             <div className="flex items-center gap-2">
               <Link to="/" target="_blank">
                 <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
-                  <Eye className="w-4 h-4" />
-                  <span className="hidden md:inline ml-2">Ver Site</span>
+                  <Eye className="w-4 h-4" /><span className="hidden md:inline ml-2">Ver Site</span>
                 </Button>
               </Link>
               <Link to="/admin/profile">
                 <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10">
-                  <User className="w-4 h-4" />
-                  <span className="hidden md:inline ml-2">Conta</span>
+                  <User className="w-4 h-4" /><span className="hidden md:inline ml-2">Conta</span>
                 </Button>
               </Link>
               <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10" onClick={handleLogout}>
-                <LogOut className="w-4 h-4" />
-                <span className="hidden md:inline ml-2">Sair</span>
+                <LogOut className="w-4 h-4" /><span className="hidden md:inline ml-2">Sair</span>
               </Button>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Navigation Tabs */}
+      {/* Nav */}
       <div className="bg-card border-b">
         <div className="container mx-auto px-4">
           <nav className="flex gap-1 overflow-x-auto">
-            <Link to="/admin" className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground border-b-2 border-transparent">
-              Imóveis
-            </Link>
-            <Link to="/admin/settings" className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground border-b-2 border-transparent">
-              Configurações
-            </Link>
-            <Link to="/admin/profile" className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground border-b-2 border-transparent">
-              Minha Conta
-            </Link>
+            {[
+              { to: "/admin", label: "Imóveis" },
+              { to: "/admin/settings", label: "Configurações" },
+              { to: "/admin/profile", label: "Minha Conta" },
+            ].map(({ to, label }) => (
+              <Link key={to} to={to} className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground border-b-2 border-transparent">
+                {label}
+              </Link>
+            ))}
             <button className="px-4 py-3 text-sm font-medium border-b-2 border-primary text-primary">
               Visitantes
             </button>
@@ -151,9 +203,9 @@ const AdminVisitors = () => {
         </div>
       </div>
 
-      <main className="container mx-auto px-4 py-6 space-y-8">
+      <main className="container mx-auto px-4 py-6 space-y-6">
         {/* Summary cards */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-card rounded-xl p-4 shadow-sm">
             <p className="text-2xl font-bold">{totalVisits.toLocaleString("pt-BR")}</p>
             <p className="text-sm text-muted-foreground">Total de Visitas</p>
@@ -162,14 +214,31 @@ const AdminVisitors = () => {
             <p className="text-2xl font-bold">{topIps.length}</p>
             <p className="text-sm text-muted-foreground">IPs Únicos</p>
           </div>
-          <div className="bg-card rounded-xl p-4 shadow-sm col-span-2 md:col-span-1 flex items-center gap-3">
-            <Button variant="outline" size="sm" className="gap-2" onClick={() => loadData(0)}>
-              <RefreshCw className="w-4 h-4" /> Atualizar
+          <div className="bg-card rounded-xl p-4 shadow-sm">
+            <p className="text-2xl font-bold text-destructive">{blockedIps.length}</p>
+            <p className="text-sm text-muted-foreground">IPs Bloqueados</p>
+          </div>
+          <div className="bg-card rounded-xl p-4 shadow-sm flex items-center gap-2 col-span-2 md:col-span-1">
+            <Button variant="outline" size="sm" className="gap-1" onClick={() => loadData(0)}>
+              <RefreshCw className="w-3.5 h-3.5" /> Atualizar
             </Button>
-            <Button variant="destructive" size="sm" className="gap-2" onClick={() => setIsClearOpen(true)}>
-              <Trash2 className="w-4 h-4" /> Limpar Logs
+            <Button variant="destructive" size="sm" className="gap-1" onClick={() => setIsClearOpen(true)}>
+              <Trash2 className="w-3.5 h-3.5" /> Limpar
             </Button>
           </div>
+        </div>
+
+        {/* Sub-tabs */}
+        <div className="flex gap-1 border-b">
+          {(["top", "all", "blocked"] as Tab[]).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            >
+              {t === "top" ? "Top IPs" : t === "all" ? "Todos os Acessos" : `Bloqueados (${blockedIps.length})`}
+            </button>
+          ))}
         </div>
 
         {isLoading ? (
@@ -178,125 +247,205 @@ const AdminVisitors = () => {
           </div>
         ) : (
           <>
-            {/* Top IPs */}
-            <section>
-              <h2 className="text-lg font-semibold mb-3">IPs com Mais Acessos (Top 50)</h2>
+            {/* ── TOP IPs ─────────────────────────────────────────────── */}
+            {tab === "top" && (
               <div className="bg-card rounded-xl shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-10">#</TableHead>
-                        <TableHead>Endereço IP</TableHead>
+                        <TableHead className="w-8">#</TableHead>
+                        <TableHead>IP</TableHead>
+                        <TableHead className="hidden md:table-cell">Cidade / Estado</TableHead>
+                        <TableHead className="hidden lg:table-cell">País</TableHead>
                         <TableHead className="text-right">Visitas</TableHead>
-                        <TableHead className="text-right hidden sm:table-cell">Último Acesso</TableHead>
+                        <TableHead className="hidden sm:table-cell text-right">Último Acesso</TableHead>
+                        <TableHead className="text-right">Ação</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {topIps.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
-                            Nenhum dado registrado ainda.
+                        <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Nenhum dado ainda.</TableCell></TableRow>
+                      ) : topIps.map((row, i) => (
+                        <TableRow key={row.ip} className={blockedSet.has(row.ip) ? "opacity-40" : ""}>
+                          <TableCell className="text-muted-foreground text-xs">{i + 1}</TableCell>
+                          <TableCell className="font-mono text-sm">{row.ip}</TableCell>
+                          <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
+                            {[row.city, row.region].filter(Boolean).join(", ") || "—"}
+                          </TableCell>
+                          <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{row.country || "—"}</TableCell>
+                          <TableCell className="text-right">
+                            <Badge variant={i === 0 ? "default" : "secondary"}>{Number(row.total).toLocaleString("pt-BR")}</Badge>
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell text-right text-xs text-muted-foreground">{fmt(row.last_seen)}</TableCell>
+                          <TableCell className="text-right">
+                            {blockedSet.has(row.ip) ? (
+                              <Badge variant="destructive" className="text-xs">Bloqueado</Badge>
+                            ) : (
+                              <Button variant="ghost" size="sm" className="h-7 text-destructive hover:text-destructive" onClick={() => setBlockTarget(row.ip)}>
+                                <Ban className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
                           </TableCell>
                         </TableRow>
-                      ) : (
-                        topIps.map((row, i) => (
-                          <TableRow key={row.ip}>
-                            <TableCell className="text-muted-foreground">{i + 1}</TableCell>
-                            <TableCell className="font-mono text-sm">{row.ip}</TableCell>
-                            <TableCell className="text-right">
-                              <Badge variant={i === 0 ? "default" : "secondary"}>
-                                {Number(row.total).toLocaleString("pt-BR")}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right hidden sm:table-cell text-sm text-muted-foreground">
-                              {fmt(row.last_seen)}
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
+                      ))}
                     </TableBody>
                   </Table>
                 </div>
               </div>
-            </section>
+            )}
 
-            {/* All Visits */}
-            <section>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-lg font-semibold">Todos os Acessos</h2>
-                <span className="text-sm text-muted-foreground">
-                  {totalVisits.toLocaleString("pt-BR")} registros
-                </span>
-              </div>
+            {/* ── ALL VISITS ──────────────────────────────────────────── */}
+            {tab === "all" && (
               <div className="bg-card rounded-xl shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
                         <TableHead>IP</TableHead>
+                        <TableHead className="hidden sm:table-cell">Dispositivo</TableHead>
+                        <TableHead className="hidden md:table-cell">Cidade</TableHead>
+                        <TableHead className="hidden lg:table-cell">Origem</TableHead>
+                        <TableHead className="hidden lg:table-cell">Idioma</TableHead>
                         <TableHead className="hidden sm:table-cell">Página</TableHead>
                         <TableHead className="text-right">Data / Hora</TableHead>
+                        <TableHead className="text-right">Ação</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {allVisits.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
-                            Nenhum acesso registrado.
+                        <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">Sem registros.</TableCell></TableRow>
+                      ) : allVisits.map((row) => (
+                        <TableRow key={row.id} className={blockedSet.has(row.ip) ? "opacity-40" : ""}>
+                          <TableCell className="font-mono text-xs">{row.ip}</TableCell>
+                          <TableCell className="hidden sm:table-cell">
+                            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                              <DeviceIcon type={row.device_type} />
+                              {row.device_type || "—"}
+                            </span>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
+                            {[row.city, row.region].filter(Boolean).join(", ") || "—"}
+                          </TableCell>
+                          <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">
+                            {referrerLabel(row.referrer)}
+                          </TableCell>
+                          <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">{row.language || "—"}</TableCell>
+                          <TableCell className="hidden sm:table-cell text-xs text-muted-foreground">{row.path}</TableCell>
+                          <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">{fmt(row.visited_at)}</TableCell>
+                          <TableCell className="text-right">
+                            {!blockedSet.has(row.ip) && (
+                              <Button variant="ghost" size="sm" className="h-7 text-destructive hover:text-destructive" onClick={() => setBlockTarget(row.ip)}>
+                                <Ban className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
                           </TableCell>
                         </TableRow>
-                      ) : (
-                        allVisits.map((row) => (
-                          <TableRow key={row.id}>
-                            <TableCell className="font-mono text-sm">{row.ip}</TableCell>
-                            <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{row.path}</TableCell>
-                            <TableCell className="text-right text-sm text-muted-foreground whitespace-nowrap">
-                              {fmt(row.visited_at)}
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
+                      ))}
                     </TableBody>
                   </Table>
                 </div>
-
-                {/* Pagination */}
                 {totalPages > 1 && (
                   <div className="flex items-center justify-between px-4 py-3 border-t">
-                    <span className="text-sm text-muted-foreground">
-                      Página {page + 1} de {totalPages}
-                    </span>
+                    <span className="text-sm text-muted-foreground">Página {page + 1} de {totalPages} · {totalVisits.toLocaleString("pt-BR")} registros</span>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                        <ChevronLeft className="w-4 h-4" />
-                      </Button>
-                      <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)}>
-                        <ChevronRight className="w-4 h-4" />
-                      </Button>
+                      <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}><ChevronLeft className="w-4 h-4" /></Button>
+                      <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)}><ChevronRight className="w-4 h-4" /></Button>
                     </div>
                   </div>
                 )}
               </div>
-            </section>
+            )}
+
+            {/* ── BLOCKED IPs ─────────────────────────────────────────── */}
+            {tab === "blocked" && (
+              <div className="bg-card rounded-xl shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>IP Bloqueado</TableHead>
+                        <TableHead className="hidden sm:table-cell">Motivo</TableHead>
+                        <TableHead className="hidden sm:table-cell text-right">Bloqueado em</TableHead>
+                        <TableHead className="text-right">Ação</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {blockedIps.length === 0 ? (
+                        <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-8">Nenhum IP bloqueado.</TableCell></TableRow>
+                      ) : blockedIps.map((b) => (
+                        <TableRow key={b.id}>
+                          <TableCell className="font-mono text-sm">{b.ip}</TableCell>
+                          <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{b.reason || "—"}</TableCell>
+                          <TableCell className="hidden sm:table-cell text-right text-xs text-muted-foreground">{fmt(b.blocked_at)}</TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => setUnblockTarget(b)}>
+                              <ShieldOff className="w-3.5 h-3.5" /> Desbloquear
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
           </>
         )}
       </main>
 
-      {/* Clear confirmation */}
+      {/* Block IP dialog */}
+      <Dialog open={!!blockTarget} onOpenChange={(o) => { if (!o) { setBlockTarget(null); setBlockReason(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Bloquear IP {blockTarget}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">
+              Este IP não conseguirá mais visualizar o catálogo. Você pode desbloquear a qualquer momento na aba Bloqueados.
+            </p>
+            <Input
+              placeholder="Motivo (opcional)"
+              value={blockReason}
+              onChange={(e) => setBlockReason(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setBlockTarget(null); setBlockReason(""); }}>Cancelar</Button>
+            <Button variant="destructive" onClick={handleBlock} disabled={isBlocking}>
+              {isBlocking && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Bloquear
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Unblock confirmation */}
+      <AlertDialog open={!!unblockTarget} onOpenChange={(o) => { if (!o) setUnblockTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Desbloquear {unblockTarget?.ip}?</AlertDialogTitle>
+            <AlertDialogDescription>O IP voltará a ter acesso ao site normalmente.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleUnblock}>Desbloquear</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Clear logs confirmation */}
       <AlertDialog open={isClearOpen} onOpenChange={setIsClearOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Apagar todos os logs?</AlertDialogTitle>
             <AlertDialogDescription>
-              Isso removerá permanentemente todos os {totalVisits.toLocaleString("pt-BR")} registros de visita. Essa ação não pode ser desfeita.
+              Remove permanentemente {totalVisits.toLocaleString("pt-BR")} registros. IPs bloqueados não são afetados.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={handleClear} disabled={isClearing} className="bg-destructive hover:bg-destructive/90">
-              {isClearing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              Apagar tudo
+              {isClearing && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Apagar tudo
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

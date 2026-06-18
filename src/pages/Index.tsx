@@ -1,10 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { getPublishedProperties } from "@/services/publishService";
 import { getBuilderLogoUrl } from "@/services/builderLogoService";
 import HeroBanner from "@/components/HeroBanner";
-import { logVisit } from "@/services/visitorService";
+import { logVisit, isIpBlocked } from "@/services/visitorService";
 
 const PropertySkeleton = () => (
   <div className="card-property animate-pulse">
@@ -24,7 +24,26 @@ const PropertySkeleton = () => (
 );
 
 const Index = () => {
-  useEffect(() => { logVisit("/"); }, []);
+  const [blocked, setBlocked] = useState(false);
+
+  useEffect(() => {
+    logVisit("/");
+    isIpBlocked().then(setBlocked);
+  }, []);
+
+  if (blocked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center p-8 max-w-sm">
+          <div className="text-5xl mb-4">🚫</div>
+          <h1 className="text-xl font-bold mb-2">Acesso Restrito</h1>
+          <p className="text-muted-foreground text-sm">
+            Seu acesso a este site foi bloqueado. Entre em contato com o administrador.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const { data: properties = [], isLoading, isError } = useQuery({
     queryKey: ["published-properties"],
