@@ -43,7 +43,6 @@ interface PublishedDataJson {
  * Only returns properties where status is active
  */
 export async function getPublishedProperties(): Promise<PublishedProperty[]> {
-  // Fetch from direct columns instead of published_data JSONB to avoid loading images
   const { data, error } = await supabase
     .from("properties")
     .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image")
@@ -58,7 +57,7 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
     id: row.id,
     title: row.title,
     shortDescription: row.short_description,
-    fullDescription: "", // Not needed for listing
+    fullDescription: "",
     location: row.location,
     bedrooms: row.bedrooms,
     bathrooms: row.bathrooms,
@@ -66,9 +65,10 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
     area: row.floor_area,
     priceRange: row.price || undefined,
     status: row.status as "active" | "inactive",
-    mainImage: row.main_image || "",
-    galleryImages: [], // Not needed for listing
-    floorPlanImage: undefined, // Not needed for listing
+    // Skip base64 images in listing — they are too large for mobile; show placeholder instead
+    mainImage: row.main_image?.startsWith("data:") ? "" : (row.main_image || ""),
+    galleryImages: [],
+    floorPlanImage: undefined,
     simulationButtonLabel: undefined,
     simulationButtonUrl: undefined,
   }));

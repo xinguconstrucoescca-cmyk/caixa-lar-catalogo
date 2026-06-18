@@ -25,16 +25,25 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
     <article className="card-property">
       {/* Image */}
       <div className="relative aspect-[4/3] overflow-hidden">
-        <img
-          src={property.mainImage || "/placeholder.svg"}
-          alt={property.title}
-          className="w-full h-full object-cover"
-          width={400}
-          height={300}
-          loading={eager ? "eager" : "lazy"}
-          decoding="async"
-          fetchPriority={eager ? "high" : "auto"}
-        />
+        {property.mainImage ? (
+          <img
+            src={property.mainImage}
+            alt={property.title}
+            className="w-full h-full object-cover"
+            width={400}
+            height={300}
+            loading={eager ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={eager ? "high" : "auto"}
+          />
+        ) : (
+          <div className="w-full h-full bg-muted flex items-center justify-center">
+            <svg className="w-16 h-16 text-muted-foreground/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+              <polyline strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} points="9 22 9 12 15 12 15 22" />
+            </svg>
+          </div>
+        )}
         {/* Builder Logo Overlay */}
         {builderLogoUrl && (
           <img

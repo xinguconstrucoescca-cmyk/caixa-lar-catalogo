@@ -1,14 +1,32 @@
-import { Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { getPublishedProperties } from "@/services/publishService";
 import { getBuilderLogoUrl } from "@/services/builderLogoService";
 import HeroBanner from "@/components/HeroBanner";
 
+const PropertySkeleton = () => (
+  <div className="card-property animate-pulse">
+    <div className="aspect-[4/3] bg-muted" />
+    <div className="p-4 space-y-3">
+      <div className="h-5 bg-muted rounded w-3/4" />
+      <div className="h-4 bg-muted rounded w-full" />
+      <div className="h-4 bg-muted rounded w-2/3" />
+      <div className="flex gap-2">
+        <div className="h-6 bg-muted rounded w-16" />
+        <div className="h-6 bg-muted rounded w-16" />
+        <div className="h-6 bg-muted rounded w-16" />
+      </div>
+      <div className="h-9 bg-muted rounded w-full mt-2" />
+    </div>
+  </div>
+);
+
 const Index = () => {
   const { data: properties = [], isLoading } = useQuery({
     queryKey: ["published-properties"],
     queryFn: getPublishedProperties,
+    staleTime: 2 * 60 * 1000,   // 2 min cache
+    gcTime: 10 * 60 * 1000,     // keep in memory 10 min
   });
 
   const { data: builderLogoUrl = null } = useQuery({
@@ -25,34 +43,28 @@ const Index = () => {
       <section className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl md:text-2xl font-bold text-foreground">Modelos Disponíveis</h2>
-          <span className="chip">{properties.length} imóveis</span>
+          {!isLoading && <span className="chip">{properties.length} imóveis</span>}
         </div>
 
-        {/* Loading State */}
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {Array.from({ length: 6 }).map((_, i) => <PropertySkeleton key={i} />)}
+          </div>
+        ) : properties.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">Nenhum imóvel disponível no momento.</p>
           </div>
         ) : (
-          <>
-            {/* Property Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {properties.map((property, index) => (
-                <PropertyCard
-                  key={property.id}
-                  property={property}
-                  builderLogoUrl={builderLogoUrl}
-                  eager={index < 3}
-                />
-              ))}
-            </div>
-
-            {properties.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">Nenhum imóvel disponível no momento.</p>
-              </div>
-            )}
-          </>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {properties.map((property, index) => (
+              <PropertyCard
+                key={property.id}
+                property={property}
+                builderLogoUrl={builderLogoUrl}
+                eager={index < 2}
+              />
+            ))}
+          </div>
         )}
       </section>
 
