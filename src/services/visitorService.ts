@@ -9,6 +9,10 @@ export interface VisitorInfo {
   country?: string;
   isp?: string;
   timezone?: string;
+  is_proxy?: boolean;
+  zip_code?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface IpStat {
@@ -33,6 +37,10 @@ export interface VisitRow {
   region?: string;
   country?: string;
   isp?: string;
+  is_proxy?: boolean;
+  zip_code?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface BlockedIp {
@@ -42,23 +50,46 @@ export interface BlockedIp {
   blocked_at: string;
 }
 
-// ─── Geo / IP detection ───────────────────────────────────────────────────────
+// ─── Geo / IP detection via ip2location.io ───────────────────────────────────
+
+const IP2LOC_KEY = import.meta.env.VITE_IP2LOCATION_KEY as string | undefined;
 
 let visitorCache: VisitorInfo | null = null;
 
 async function fetchVisitorInfo(): Promise<VisitorInfo> {
   if (visitorCache) return visitorCache;
   try {
-    const res = await fetch("https://ipapi.co/json/", { signal: AbortSignal.timeout(5000) });
+    const url = IP2LOC_KEY
+      ? `https://api.ip2location.io/?key=${IP2LOC_KEY}&format=json`
+      : "https://ipapi.co/json/";
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
     const d = await res.json();
-    visitorCache = {
-      ip: d.ip || "unknown",
-      city: d.city || undefined,
-      region: d.region || undefined,
-      country: d.country_name || undefined,
-      isp: d.org || undefined,
-      timezone: d.timezone || undefined,
-    };
+
+    if (IP2LOC_KEY) {
+      // ip2location.io response shape
+      visitorCache = {
+        ip: d.ip || "unknown",
+        city: d.city_name || undefined,
+        region: d.region_name || undefined,
+        country: d.country_name || undefined,
+        isp: d.isp || d.as || undefined,
+        timezone: d.time_zone || undefined,
+        is_proxy: d.is_proxy === true || d.is_proxy === "YES",
+        zip_code: d.zip_code || undefined,
+        latitude: typeof d.latitude === "number" ? d.latitude : undefined,
+        longitude: typeof d.longitude === "number" ? d.longitude : undefined,
+      };
+    } else {
+      // ipapi.co fallback
+      visitorCache = {
+        ip: d.ip || "unknown",
+        city: d.city || undefined,
+        region: d.region || undefined,
+        country: d.country_name || undefined,
+        isp: d.org || undefined,
+        timezone: d.timezone || undefined,
+      };
+    }
   } catch {
     visitorCache = { ip: "unknown" };
   }
@@ -94,6 +125,10 @@ export async function logVisit(path = "/"): Promise<void> {
       region: info.region,
       country: info.country,
       isp: info.isp,
+      is_proxy: info.is_proxy ?? false,
+      zip_code: info.zip_code,
+      latitude: info.latitude,
+      longitude: info.longitude,
     });
   } catch {
     // non-critical
@@ -141,7 +176,7 @@ export async function getAllVisits(
   const to = from + pageSize - 1;
   const { data, error, count } = await supabase
     .from("visitor_logs")
-    .select("id, ip, path, visited_at, device_type, language, referrer, timezone, city, region, country, isp", { count: "exact" })
+    .select("id, ip, path, visited_at, device_type, language, referrer, timezone, city, region, country, isp, is_proxy, zip_code, latitude, longitude", { count: "exact" })
     .order("visited_at", { ascending: false })
     .range(from, to);
 

@@ -205,7 +205,7 @@ const AdminVisitors = () => {
 
       <main className="container mx-auto px-4 py-6 space-y-6">
         {/* Summary cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <div className="bg-card rounded-xl p-4 shadow-sm">
             <p className="text-2xl font-bold">{totalVisits.toLocaleString("pt-BR")}</p>
             <p className="text-sm text-muted-foreground">Total de Visitas</p>
@@ -215,10 +215,16 @@ const AdminVisitors = () => {
             <p className="text-sm text-muted-foreground">IPs Únicos</p>
           </div>
           <div className="bg-card rounded-xl p-4 shadow-sm">
+            <p className="text-2xl font-bold text-orange-500">
+              {allVisits.filter((v) => v.is_proxy).length}
+            </p>
+            <p className="text-sm text-muted-foreground">VPN / Proxy</p>
+          </div>
+          <div className="bg-card rounded-xl p-4 shadow-sm">
             <p className="text-2xl font-bold text-destructive">{blockedIps.length}</p>
             <p className="text-sm text-muted-foreground">IPs Bloqueados</p>
           </div>
-          <div className="bg-card rounded-xl p-4 shadow-sm flex items-center gap-2 col-span-2 md:col-span-1">
+          <div className="bg-card rounded-xl p-4 shadow-sm flex items-center gap-2 col-span-2 md:col-span-5">
             <Button variant="outline" size="sm" className="gap-1" onClick={() => loadData(0)}>
               <RefreshCw className="w-3.5 h-3.5" /> Atualizar
             </Button>
@@ -304,7 +310,7 @@ const AdminVisitors = () => {
                       <TableRow>
                         <TableHead>IP</TableHead>
                         <TableHead className="hidden sm:table-cell">Dispositivo</TableHead>
-                        <TableHead className="hidden md:table-cell">Cidade</TableHead>
+                        <TableHead className="hidden md:table-cell">Cidade / CEP</TableHead>
                         <TableHead className="hidden lg:table-cell">Origem</TableHead>
                         <TableHead className="hidden lg:table-cell">Idioma</TableHead>
                         <TableHead className="hidden sm:table-cell">Página</TableHead>
@@ -317,7 +323,14 @@ const AdminVisitors = () => {
                         <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">Sem registros.</TableCell></TableRow>
                       ) : allVisits.map((row) => (
                         <TableRow key={row.id} className={blockedSet.has(row.ip) ? "opacity-40" : ""}>
-                          <TableCell className="font-mono text-xs">{row.ip}</TableCell>
+                          <TableCell className="font-mono text-xs">
+                            <span className="flex items-center gap-1">
+                              {row.ip}
+                              {row.is_proxy && (
+                                <Badge variant="destructive" className="text-[10px] px-1 py-0">VPN/Proxy</Badge>
+                              )}
+                            </span>
+                          </TableCell>
                           <TableCell className="hidden sm:table-cell">
                             <span className="flex items-center gap-1 text-xs text-muted-foreground">
                               <DeviceIcon type={row.device_type} />
@@ -326,6 +339,7 @@ const AdminVisitors = () => {
                           </TableCell>
                           <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
                             {[row.city, row.region].filter(Boolean).join(", ") || "—"}
+                            {row.zip_code && <span className="block text-[10px] opacity-60">CEP {row.zip_code}</span>}
                           </TableCell>
                           <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">
                             {referrerLabel(row.referrer)}
