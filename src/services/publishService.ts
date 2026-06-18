@@ -43,10 +43,41 @@ interface PublishedDataJson {
  * Fetches only essential fields to reduce payload size
  * Only returns properties where status is active
  */
+const isUrl = (s: unknown) => typeof s === "string" && (s.startsWith("http") || s.startsWith("/"));
+
 export async function getPublishedProperties(): Promise<PublishedProperty[]> {
+  // Fast path: RPC strips heavy base64 images server-side (tiny payload).
+  const { data: rpcData, error: rpcError } = await supabase.rpc("get_catalog_properties");
+
+  if (!rpcError && Array.isArray(rpcData)) {
+    return rpcData.map((row: Record<string, unknown>) => {
+      const cardImages = ((row.card_images as string[]) || []).filter(isUrl);
+      return {
+        id: row.id as string,
+        title: row.title as string,
+        shortDescription: (row.short_description as string) || "",
+        fullDescription: "",
+        location: (row.location as string) || "",
+        bedrooms: (row.bedrooms as number) ?? 0,
+        bathrooms: (row.bathrooms as number) ?? 0,
+        parking: (row.parking_spots as number) ?? 0,
+        area: (row.floor_area as number) ?? 0,
+        priceRange: (row.price as string) || undefined,
+        status: row.status as "active" | "inactive",
+        mainImage: cardImages[0] || "",
+        cardImages,
+        galleryImages: [],
+        floorPlanImage: undefined,
+        simulationButtonLabel: undefined,
+        simulationButtonUrl: undefined,
+      };
+    });
+  }
+
+  // Fallback (RPC not deployed yet): lightweight select without heavy columns.
   const { data, error } = await supabase
     .from("properties")
-    .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, card_image_urls")
+    .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, card_image_urls")
     .eq("status", "active");
 
   if (error) {
@@ -54,19 +85,10 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
     return [];
   }
 
-  const isUrl = (s: unknown) => typeof s === "string" && (s.startsWith("http") || s.startsWith("/"));
-
-  const properties: PublishedProperty[] = (data || []).map((row) => {
+  return (data || []).map((row) => {
     const mainImg = isUrl(row.main_image) ? (row.main_image as string) : "";
-    const gallery = ((row.gallery_images as string[]) || []).filter(isUrl);
     const savedCardUrls = ((row.card_image_urls as string[]) || []).filter(isUrl);
-
-    // Use admin-selected card images if set, otherwise fall back to main + first 2 gallery
-    const cardImages = savedCardUrls.length > 0
-      ? savedCardUrls.slice(0, 3)
-      : mainImg
-        ? [mainImg, ...gallery.filter((u) => u !== mainImg)].slice(0, 3)
-        : gallery.slice(0, 3);
+    const cardImages = savedCardUrls.length > 0 ? savedCardUrls.slice(0, 3) : (mainImg ? [mainImg] : []);
 
     return {
       id: row.id,
@@ -88,8 +110,6 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
       simulationButtonUrl: undefined,
     };
   });
-
-  return properties;
 }
 
 /**
