@@ -59,7 +59,7 @@ const Index = () => {
             {properties.map((property, index) => (
               <PropertyCard
                 key={property.id}
-                property={property}
+                property={{ ...property, cardImages: property.cardImages }}
                 builderLogoUrl={builderLogoUrl}
                 eager={index < 2}
               />
