@@ -22,11 +22,13 @@ const PropertySkeleton = () => (
 );
 
 const Index = () => {
-  const { data: properties = [], isLoading } = useQuery({
+  const { data: properties = [], isLoading, isError } = useQuery({
     queryKey: ["published-properties"],
     queryFn: getPublishedProperties,
     staleTime: 2 * 60 * 1000,   // 2 min cache
     gcTime: 10 * 60 * 1000,     // keep in memory 10 min
+    retry: 2,                   // retry on transient timeout instead of showing empty
+    retryDelay: 800,
   });
 
   const { data: builderLogoUrl = null } = useQuery({
@@ -49,6 +51,13 @@ const Index = () => {
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {Array.from({ length: 6 }).map((_, i) => <PropertySkeleton key={i} />)}
+          </div>
+        ) : isError ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground mb-4">Não foi possível carregar os imóveis. Verifique sua conexão.</p>
+            <button onClick={() => window.location.reload()} className="btn-caixa">
+              Tentar novamente
+            </button>
           </div>
         ) : properties.length === 0 ? (
           <div className="text-center py-12">
