@@ -1,72 +1,83 @@
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 const FALLBACK = "/hero-banner-optimized.webp";
 const INTERVAL_MS = 4000;
 
-async function fetchHeroImages(): Promise<string[]> {
-  const { data } = await supabase
-    .from("app_settings")
-    .select("published_value")
-    .eq("key", "hero_images")
-    .maybeSingle();
+// Fetch hero images once and cache in module scope to avoid re-fetching on navigation
+let cachedImages: string[] | null = null;
 
-  if (data?.published_value) {
-    try {
-      const parsed = JSON.parse(data.published_value);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    } catch {}
-  }
+async function loadHeroImages(): Promise<string[]> {
+  if (cachedImages) return cachedImages;
 
-  // fallback: try draft value
-  const { data: draft } = await supabase
-    .from("app_settings")
-    .select("value")
-    .eq("key", "hero_images")
-    .maybeSingle();
+  try {
+    const { data } = await supabase
+      .from("app_settings")
+      .select("value")
+      .eq("key", "hero_images")
+      .maybeSingle();
 
-  if (draft?.value) {
-    try {
-      const parsed = JSON.parse(draft.value);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    } catch {}
-  }
+    if (data?.value) {
+      const parsed = JSON.parse(data.value);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // Filter out base64 strings — only use real URLs
+        const urls = parsed.filter((u: string) => typeof u === "string" && u.startsWith("http"));
+        if (urls.length > 0) {
+          cachedImages = urls;
+          return urls;
+        }
+      }
+    }
+  } catch {}
 
-  return [FALLBACK];
+  cachedImages = [FALLBACK];
+  return cachedImages;
 }
 
 const HeroBanner = () => {
+  // Start with fallback immediately — no blank screen on mobile
+  const [images, setImages] = useState<string[]>([FALLBACK]);
   const [current, setCurrent] = useState(0);
-  const [fading, setFading] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const { data: images = [FALLBACK] } = useQuery({
-    queryKey: ["hero-images"],
-    queryFn: fetchHeroImages,
-    staleTime: 5 * 60 * 1000,
-  });
+  // Load custom images in background after initial render
+  useEffect(() => {
+    loadHeroImages().then((imgs) => {
+      if (imgs.length > 0 && imgs[0] !== FALLBACK) setImages(imgs);
+      else if (imgs.length > 1) setImages(imgs);
+    });
+  }, []);
 
   useEffect(() => {
     if (images.length <= 1) return;
-    const timer = setInterval(() => {
-      setFading(true);
+    timerRef.current = setInterval(() => {
+      setVisible(false);
       setTimeout(() => {
         setCurrent((c) => (c + 1) % images.length);
-        setFading(false);
-      }, 500);
+        setVisible(true);
+      }, 400);
     }, INTERVAL_MS);
-    return () => clearInterval(timer);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [images]);
 
+  const goTo = (i: number) => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    setVisible(false);
+    setTimeout(() => { setCurrent(i); setVisible(true); }, 400);
+  };
+
   return (
-    <section className="relative h-64 md:h-80 overflow-hidden">
+    <section className="relative h-64 md:h-80 overflow-hidden bg-primary">
       <img
-        key={current}
         src={images[current]}
         alt="Banner principal"
-        className="w-full h-full object-cover absolute inset-0 transition-opacity duration-500"
-        style={{ opacity: fading ? 0 : 1 }}
-        fetchPriority={current === 0 ? "high" : undefined}
+        className="w-full h-full object-cover transition-opacity duration-400"
+        style={{ opacity: visible ? 1 : 0 }}
+        width={1920}
+        height={640}
+        fetchPriority="high"
+        decoding="async"
       />
       <div className="absolute inset-0 bg-gradient-hero opacity-60" />
       <div className="absolute inset-0 flex items-center justify-center">
@@ -76,15 +87,14 @@ const HeroBanner = () => {
         </div>
       </div>
 
-      {/* Dots indicator */}
       {images.length > 1 && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
           {images.map((_, i) => (
             <button
               key={i}
-              onClick={() => { setFading(true); setTimeout(() => { setCurrent(i); setFading(false); }, 500); }}
+              onClick={() => goTo(i)}
               className={`w-2 h-2 rounded-full transition-all ${i === current ? "bg-white scale-125" : "bg-white/50"}`}
-              aria-label={`Ir para imagem ${i + 1}`}
+              aria-label={`Imagem ${i + 1}`}
             />
           ))}
         </div>
