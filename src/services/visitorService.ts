@@ -50,50 +50,89 @@ export interface BlockedIp {
   blocked_at: string;
 }
 
-// ─── Geo / IP detection via ip2location.io ───────────────────────────────────
+// ─── Geo / IP detection ──────────────────────────────────────────────────────
+// Strategy: 1) ipify → get real IP (almost never fails)
+//           2) ip2location.io → enrich with geo/proxy data
+//           3) ipapi.co → geo fallback if ip2location fails
+//           Result: IP is always real even when geo lookup fails
 
 const IP2LOC_KEY = import.meta.env.VITE_IP2LOCATION_KEY as string | undefined;
 
 let visitorCache: VisitorInfo | null = null;
 
-async function fetchVisitorInfo(): Promise<VisitorInfo> {
-  if (visitorCache) return visitorCache;
+async function getIpOnly(): Promise<string> {
   try {
-    const url = IP2LOC_KEY
-      ? `https://api.ip2location.io/?key=${IP2LOC_KEY}&format=json`
-      : "https://ipapi.co/json/";
+    const res = await fetch("https://api.ipify.org?format=json", {
+      signal: AbortSignal.timeout(4000),
+    });
+    const d = await res.json();
+    return d.ip || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+async function enrichWithIp2Location(ip: string): Promise<Partial<VisitorInfo>> {
+  try {
+    const url = `https://api.ip2location.io/?key=${IP2LOC_KEY}&ip=${ip}&format=json`;
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
     const d = await res.json();
-
-    if (IP2LOC_KEY) {
-      // ip2location.io response shape
-      visitorCache = {
-        ip: d.ip || "unknown",
-        city: d.city_name || undefined,
-        region: d.region_name || undefined,
-        country: d.country_name || undefined,
-        isp: d.isp || d.as || undefined,
-        timezone: d.time_zone || undefined,
-        is_proxy: d.is_proxy === true || d.is_proxy === "YES",
-        zip_code: d.zip_code || undefined,
-        latitude: typeof d.latitude === "number" ? d.latitude : undefined,
-        longitude: typeof d.longitude === "number" ? d.longitude : undefined,
-      };
-    } else {
-      // ipapi.co fallback
-      visitorCache = {
-        ip: d.ip || "unknown",
-        city: d.city || undefined,
-        region: d.region || undefined,
-        country: d.country_name || undefined,
-        isp: d.org || undefined,
-        timezone: d.timezone || undefined,
-      };
-    }
+    if (d.error) return {};
+    return {
+      city: d.city_name || undefined,
+      region: d.region_name || undefined,
+      country: d.country_name || undefined,
+      isp: d.isp || d.as || undefined,
+      timezone: d.time_zone || undefined,
+      is_proxy: d.is_proxy === true || d.is_proxy === "YES",
+      zip_code: d.zip_code || undefined,
+      latitude: typeof d.latitude === "number" ? d.latitude : undefined,
+      longitude: typeof d.longitude === "number" ? d.longitude : undefined,
+    };
   } catch {
-    visitorCache = { ip: "unknown" };
+    return {};
   }
-  return visitorCache!;
+}
+
+async function enrichWithIpApiCo(ip: string): Promise<Partial<VisitorInfo>> {
+  try {
+    const res = await fetch(`https://ipapi.co/${ip}/json/`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    const d = await res.json();
+    if (d.error) return {};
+    return {
+      city: d.city || undefined,
+      region: d.region || undefined,
+      country: d.country_name || undefined,
+      isp: d.org || undefined,
+      timezone: d.timezone || undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function fetchVisitorInfo(): Promise<VisitorInfo> {
+  if (visitorCache) return visitorCache;
+
+  // Step 1: get real IP (fast, reliable)
+  const ip = await getIpOnly();
+
+  // Step 2: enrich with geo — try ip2location first, fall back to ipapi.co
+  let geo: Partial<VisitorInfo> = {};
+  if (ip !== "unknown") {
+    if (IP2LOC_KEY) {
+      geo = await enrichWithIp2Location(ip);
+    }
+    // If ip2location gave nothing (no key or error), try ipapi.co
+    if (!geo.city && !geo.country) {
+      geo = await enrichWithIpApiCo(ip);
+    }
+  }
+
+  visitorCache = { ip, ...geo };
+  return visitorCache;
 }
 
 function getDeviceType(): string {
