@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { getPublishedProperties } from "@/services/publishService";
 import { getBuilderLogoUrl } from "@/services/builderLogoService";
 import HeroBanner from "@/components/HeroBanner";
+import { logVisit } from "@/services/visitorService";
 
 const PropertySkeleton = () => (
   <div className="card-property animate-pulse">
@@ -22,6 +24,8 @@ const PropertySkeleton = () => (
 );
 
 const Index = () => {
+  useEffect(() => { logVisit("/"); }, []);
+
   const { data: properties = [], isLoading, isError } = useQuery({
     queryKey: ["published-properties"],
     queryFn: getPublishedProperties,

@@ -15,6 +15,7 @@ const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 const AdminProfile = lazy(() => import("./pages/admin/AdminProfile"));
+const AdminVisitors = lazy(() => import("./pages/admin/AdminVisitors"));
 const ResetPassword = lazy(() => import("./pages/admin/ResetPassword"));
 
 const queryClient = new QueryClient({
@@ -55,6 +56,7 @@ const App = () => (
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/settings" element={<AdminSettings />} />
               <Route path="/admin/profile" element={<AdminProfile />} />
+              <Route path="/admin/visitors" element={<AdminVisitors />} />
 
               {/* 404 */}
               <Route path="*" element={<NotFound />} />
