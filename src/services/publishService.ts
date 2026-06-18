@@ -13,6 +13,7 @@ export interface PublishedProperty {
   priceRange?: string;
   status: "active" | "inactive";
   mainImage: string;
+  cardImages?: string[];
   galleryImages: string[];
   floorPlanImage?: string;
   simulationButtonLabel?: string;
@@ -45,7 +46,7 @@ interface PublishedDataJson {
 export async function getPublishedProperties(): Promise<PublishedProperty[]> {
   const { data, error } = await supabase
     .from("properties")
-    .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image")
+    .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images")
     .eq("status", "active");
 
   if (error) {
@@ -53,25 +54,37 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
     return [];
   }
 
-  const properties: PublishedProperty[] = (data || []).map((row) => ({
-    id: row.id,
-    title: row.title,
-    shortDescription: row.short_description,
-    fullDescription: "",
-    location: row.location,
-    bedrooms: row.bedrooms,
-    bathrooms: row.bathrooms,
-    parking: row.parking_spots,
-    area: row.floor_area,
-    priceRange: row.price || undefined,
-    status: row.status as "active" | "inactive",
-    // Skip base64 images in listing — they are too large for mobile; show placeholder instead
-    mainImage: row.main_image?.startsWith("data:") ? "" : (row.main_image || ""),
-    galleryImages: [],
-    floorPlanImage: undefined,
-    simulationButtonLabel: undefined,
-    simulationButtonUrl: undefined,
-  }));
+  const isUrl = (s: unknown) => typeof s === "string" && (s.startsWith("http") || s.startsWith("/"));
+
+  const properties: PublishedProperty[] = (data || []).map((row) => {
+    const mainImg = isUrl(row.main_image) ? (row.main_image as string) : "";
+    const gallery = ((row.gallery_images as string[]) || []).filter(isUrl);
+
+    // Build up to 3 rotating images: main + first 2 from gallery
+    const cardImages = mainImg
+      ? [mainImg, ...gallery.filter((u) => u !== mainImg)].slice(0, 3)
+      : gallery.slice(0, 3);
+
+    return {
+      id: row.id,
+      title: row.title,
+      shortDescription: row.short_description,
+      fullDescription: "",
+      location: row.location,
+      bedrooms: row.bedrooms,
+      bathrooms: row.bathrooms,
+      parking: row.parking_spots,
+      area: row.floor_area,
+      priceRange: row.price || undefined,
+      status: row.status as "active" | "inactive",
+      mainImage: mainImg,
+      cardImages,
+      galleryImages: [],
+      floorPlanImage: undefined,
+      simulationButtonLabel: undefined,
+      simulationButtonUrl: undefined,
+    };
+  });
 
   return properties;
 }
