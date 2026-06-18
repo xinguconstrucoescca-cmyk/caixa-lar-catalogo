@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { X, Upload, Trash2, Plus, ExternalLink, Loader2 } from "lucide-react";
+import { X, Upload, Trash2, Plus, ExternalLink, Loader2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,6 +53,7 @@ const PropertyFormDialog = ({
     status: "active" as "active" | "inactive",
     mainImage: "",
     galleryImages: [] as string[],
+    cardImageUrls: [] as string[],
     floorPlanImage: "",
     useGlobalSimulation: true,
     simulationButtonLabel: "",
@@ -74,6 +75,7 @@ const PropertyFormDialog = ({
         status: property.status,
         mainImage: property.mainImage,
         galleryImages: property.galleryImages,
+        cardImageUrls: (property as any).cardImageUrls || [],
         floorPlanImage: property.floorPlanImage || "",
         useGlobalSimulation: !property.simulationButtonLabel && !property.simulationButtonUrl,
         simulationButtonLabel: property.simulationButtonLabel || "",
@@ -93,6 +95,7 @@ const PropertyFormDialog = ({
         status: "active",
         mainImage: "",
         galleryImages: [],
+        cardImageUrls: [],
         floorPlanImage: "",
         useGlobalSimulation: true,
         simulationButtonLabel: "",
@@ -153,6 +156,19 @@ const PropertyFormDialog = ({
     }
   };
 
+  const toggleCardImage = (url: string) => {
+    setFormData((prev) => {
+      const already = prev.cardImageUrls.includes(url);
+      if (already) {
+        return { ...prev, cardImageUrls: prev.cardImageUrls.filter((u) => u !== url) };
+      }
+      if (prev.cardImageUrls.length >= 3) {
+        return { ...prev, cardImageUrls: [...prev.cardImageUrls.slice(1), url] };
+      }
+      return { ...prev, cardImageUrls: [...prev.cardImageUrls, url] };
+    });
+  };
+
   const removeGalleryImage = async (index: number) => {
     const imageUrl = formData.galleryImages[index];
     // Only delete from storage if it's not a base64 image
@@ -200,6 +216,7 @@ const PropertyFormDialog = ({
       status: formData.status,
       mainImage: formData.mainImage,
       galleryImages: formData.galleryImages.length > 0 ? formData.galleryImages : [formData.mainImage],
+      cardImageUrls: formData.cardImageUrls.length > 0 ? formData.cardImageUrls : [formData.mainImage].filter(Boolean),
       floorPlanImage: formData.floorPlanImage || undefined,
       simulationButtonLabel: formData.useGlobalSimulation ? undefined : formData.simulationButtonLabel || undefined,
       simulationButtonUrl: formData.useGlobalSimulation ? undefined : formData.simulationButtonUrl || undefined,
@@ -443,23 +460,44 @@ const PropertyFormDialog = ({
             <div className="space-y-2">
               <Label>Galeria de Imagens</Label>
               <div className="flex flex-wrap items-start gap-3">
-                {formData.galleryImages.map((img, index) => (
-                  <div key={index} className="relative">
-                    <img
-                      src={img}
-                      alt={`Galeria ${index + 1}`}
-                      className="w-24 h-18 rounded-lg object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeGalleryImage(index)}
-                      className="absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-                <label className={`flex flex-col items-center justify-center w-24 h-18 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                {formData.galleryImages.map((img, index) => {
+                  const cardPos = formData.cardImageUrls.indexOf(img);
+                  const isSelected = cardPos !== -1;
+                  return (
+                    <div key={index} className="relative group">
+                      <img
+                        src={img}
+                        alt={`Galeria ${index + 1}`}
+                        className={`w-24 rounded-lg object-cover aspect-[4/3] transition-all ${isSelected ? "ring-2 ring-accent ring-offset-1" : ""}`}
+                      />
+                      {/* Card selection badge */}
+                      <button
+                        type="button"
+                        onClick={() => toggleCardImage(img)}
+                        title={isSelected ? `Foto ${cardPos + 1} do card — clique para desmarcar` : "Marcar como foto do card"}
+                        className={`absolute top-1 left-1 rounded-full p-0.5 transition-all ${
+                          isSelected
+                            ? "bg-accent text-accent-foreground"
+                            : "bg-black/40 text-white opacity-0 group-hover:opacity-100"
+                        }`}
+                      >
+                        {isSelected ? (
+                          <span className="flex items-center justify-center w-4 h-4 text-[10px] font-bold">{cardPos + 1}</span>
+                        ) : (
+                          <Star className="w-3 h-3" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeGalleryImage(index)}
+                        className="absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+                <label className={`flex flex-col items-center justify-center w-24 aspect-[4/3] border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}>
                   <Plus className="w-5 h-5 text-muted-foreground" />
                   <span className="text-xs text-muted-foreground">Adicionar</span>
                   <input
@@ -471,6 +509,13 @@ const PropertyFormDialog = ({
                   />
                 </label>
               </div>
+              {formData.galleryImages.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  <Star className="w-3 h-3 inline mr-1 text-accent" />
+                  Passe o mouse sobre a foto e clique na estrela para marcar até <strong>3 fotos</strong> que vão aparecer no card da listagem.
+                  {formData.cardImageUrls.length > 0 && <span className="text-accent font-medium"> ({formData.cardImageUrls.length}/3 selecionadas)</span>}
+                </p>
+              )}
             </div>
 
             {/* Floor Plan */}

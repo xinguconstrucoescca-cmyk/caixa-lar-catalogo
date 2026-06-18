@@ -46,7 +46,7 @@ interface PublishedDataJson {
 export async function getPublishedProperties(): Promise<PublishedProperty[]> {
   const { data, error } = await supabase
     .from("properties")
-    .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images")
+    .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, card_image_urls")
     .eq("status", "active");
 
   if (error) {
@@ -59,11 +59,14 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
   const properties: PublishedProperty[] = (data || []).map((row) => {
     const mainImg = isUrl(row.main_image) ? (row.main_image as string) : "";
     const gallery = ((row.gallery_images as string[]) || []).filter(isUrl);
+    const savedCardUrls = ((row.card_image_urls as string[]) || []).filter(isUrl);
 
-    // Build up to 3 rotating images: main + first 2 from gallery
-    const cardImages = mainImg
-      ? [mainImg, ...gallery.filter((u) => u !== mainImg)].slice(0, 3)
-      : gallery.slice(0, 3);
+    // Use admin-selected card images if set, otherwise fall back to main + first 2 gallery
+    const cardImages = savedCardUrls.length > 0
+      ? savedCardUrls.slice(0, 3)
+      : mainImg
+        ? [mainImg, ...gallery.filter((u) => u !== mainImg)].slice(0, 3)
+        : gallery.slice(0, 3);
 
     return {
       id: row.id,
