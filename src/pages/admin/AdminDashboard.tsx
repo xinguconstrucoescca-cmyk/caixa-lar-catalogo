@@ -14,6 +14,7 @@ import {
   Upload,
   Download,
   FolderOpen,
+  ImageDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { publishAllChanges } from "@/services/publishService";
+import { migrateBase64Images } from "@/services/base64MigrationService";
 
 interface PropertyFromDB {
   id: string;
@@ -113,6 +115,8 @@ const AdminDashboard = () => {
   const [isImporting, setIsImporting] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [migrateProgress, setMigrateProgress] = useState<{ done: number; total: number } | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
@@ -184,6 +188,33 @@ const AdminDashboard = () => {
       toast({ title: "Alterações publicadas", description: "Todas as alterações foram publicadas com sucesso." });
     } else {
       toast({ title: "Erro ao publicar", description: result.error || "Não foi possível publicar.", variant: "destructive" });
+    }
+  };
+
+  const handleMigrateImages = async () => {
+    setIsMigrating(true);
+    setMigrateProgress({ done: 0, total: 0 });
+    const result = await migrateBase64Images((done, total) => setMigrateProgress({ done, total }));
+    setIsMigrating(false);
+    setMigrateProgress(null);
+    if (result.success) {
+      if (result.imagesConverted === 0) {
+        toast({ title: "Tudo certo", description: "Nenhuma imagem antiga (base64) encontrada — já está tudo otimizado." });
+      } else {
+        toast({
+          title: "Imagens otimizadas",
+          description: `${result.imagesConverted} imagens de ${result.propertiesConverted} imóveis convertidas. Publicando...`,
+        });
+        await publishAllChanges();
+        // Reload list to reflect new URLs
+        const { data: fresh } = await supabase
+          .from("properties")
+          .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url")
+          .order("created_at", { ascending: false });
+        setPropertyList((fresh || []).map(mapDbToProperty));
+      }
+    } else {
+      toast({ title: "Erro na otimização", description: result.error || "Falha ao converter imagens.", variant: "destructive" });
     }
   };
 
@@ -518,6 +549,15 @@ const AdminDashboard = () => {
               <FolderOpen className="w-4 h-4" />
               <span className="hidden sm:inline">Importar Backup</span>
               <span className="sm:hidden">Importar</span>
+            </Button>
+            <Button variant="outline" className="flex items-center gap-2" onClick={handleMigrateImages} disabled={isMigrating}>
+              {isMigrating ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageDown className="w-4 h-4" />}
+              <span className="hidden sm:inline">
+                {isMigrating
+                  ? migrateProgress ? `Otimizando ${migrateProgress.done}/${migrateProgress.total}...` : "Otimizando..."
+                  : "Otimizar Imagens"}
+              </span>
+              <span className="sm:hidden">{isMigrating ? "..." : "Otimizar"}</span>
             </Button>
             <Button
               variant="accent"
