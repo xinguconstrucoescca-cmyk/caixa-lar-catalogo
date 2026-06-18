@@ -3,8 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { getPublishedProperties } from "@/services/publishService";
 import { getBuilderLogoUrl } from "@/services/builderLogoService";
-// Hero banner optimized for LCP performance
-const heroBanner = "/hero-banner-optimized.webp";
+import HeroBanner from "@/components/HeroBanner";
 
 const Index = () => {
   const { data: properties = [], isLoading } = useQuery({
@@ -20,24 +19,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative h-64 md:h-80 overflow-hidden">
-        <img
-          src={heroBanner}
-          alt="Caixa - A maior parceira da habitação do Brasil"
-          className="w-full h-full object-cover"
-          width={1920}
-          height={640}
-          fetchPriority="high"
-        />
-        <div className="absolute inset-0 bg-gradient-hero opacity-60" />
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-primary-foreground px-4">
-            <h1 className="text-2xl md:text-4xl font-bold mb-2">Catálogo de Imóveis</h1>
-            <p className="text-sm md:text-lg opacity-90">Realize o sonho da casa própria com a CAIXA</p>
-          </div>
-        </div>
-      </section>
+      <HeroBanner />
 
       {/* Properties Catalog */}
       <section className="container mx-auto px-4 py-8">

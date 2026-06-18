@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Home, LogOut, Eye, Save, ExternalLink, Loader2, Upload, Trash2, ImageIcon } from "lucide-react";
+import { Home, LogOut, Eye, Save, ExternalLink, Loader2, Upload, Trash2, ImageIcon, Images, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,10 +15,13 @@ const AdminSettings = () => {
   const [buttonLabel, setButtonLabel] = useState(simulationConfig.defaultLabel);
   const [buttonUrl, setButtonUrl] = useState(simulationConfig.defaultUrl);
   const [builderLogoUrl, setBuilderLogoUrl] = useState<string | null>(null);
+  const [heroImages, setHeroImages] = useState<string[]>([]);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [isUploadingHero, setIsUploadingHero] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const heroInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
@@ -52,15 +55,18 @@ const AdminSettings = () => {
             "simulation_button_label",
             "simulation_button_url",
             "builder_logo_url",
+            "hero_images",
           ]);
 
         const map = new Map((data || []).map((r) => [r.key, r.value]));
         const label = map.get("simulation_button_label");
         const url = map.get("simulation_button_url");
         const logo = map.get("builder_logo_url");
+        const heroRaw = map.get("hero_images");
         if (label) setButtonLabel(label);
         if (url) setButtonUrl(url);
         if (logo) setBuilderLogoUrl(logo);
+        if (heroRaw) { try { setHeroImages(JSON.parse(heroRaw)); } catch {} }
       } catch (err) {
         console.error("Error fetching settings:", err);
       } finally {
@@ -72,6 +78,52 @@ const AdminSettings = () => {
       fetchSettings();
     }
   }, [user, isAdmin]);
+
+  const saveHeroImages = async (images: string[]) => {
+    await supabase.from("app_settings").upsert(
+      { key: "hero_images", value: JSON.stringify(images), published_value: JSON.stringify(images) },
+      { onConflict: "key" }
+    );
+  };
+
+  const handleHeroUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    if (heroImages.length + files.length > 4) {
+      toast({ title: "Limite atingido", description: "Máximo de 4 imagens no banner.", variant: "destructive" });
+      return;
+    }
+    setIsUploadingHero(true);
+    try {
+      const newUrls: string[] = [];
+      for (const file of files) {
+        const ext = file.name.split(".").pop();
+        const fileName = `hero-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+        const { error } = await supabase.storage.from("hero-banners").upload(fileName, file, { upsert: false });
+        if (error) throw error;
+        const { data: { publicUrl } } = supabase.storage.from("hero-banners").getPublicUrl(fileName);
+        newUrls.push(publicUrl);
+      }
+      const updated = [...heroImages, ...newUrls];
+      setHeroImages(updated);
+      await saveHeroImages(updated);
+      publishAllChanges();
+      toast({ title: "Imagens adicionadas", description: `${newUrls.length} imagem(ns) adicionada(s) ao banner.` });
+    } catch (err) {
+      toast({ title: "Erro ao enviar", description: "Não foi possível enviar a imagem.", variant: "destructive" });
+    } finally {
+      setIsUploadingHero(false);
+      if (heroInputRef.current) heroInputRef.current.value = "";
+    }
+  };
+
+  const handleRemoveHeroImage = async (index: number) => {
+    const updated = heroImages.filter((_, i) => i !== index);
+    setHeroImages(updated);
+    await saveHeroImages(updated);
+    publishAllChanges();
+    toast({ title: "Imagem removida", description: "A imagem foi removida do banner." });
+  };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -273,6 +325,80 @@ const AdminSettings = () => {
       <main className="container mx-auto px-4 py-6">
         <div className="max-w-2xl">
           <h1 className="text-2xl font-bold mb-6">Configurações</h1>
+
+          {/* Hero Banner Images */}
+          <div className="bg-card rounded-xl p-6 shadow-sm mb-6">
+            <h2 className="text-lg font-bold mb-1 flex items-center gap-2">
+              <Images className="w-5 h-5" />
+              Imagens do Banner Principal
+            </h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              Adicione até 4 imagens. Elas vão alternando automaticamente na página inicial a cada 4 segundos.
+            </p>
+
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {heroImages.map((url, i) => (
+                    <div key={i} className="relative group aspect-video rounded-lg overflow-hidden border border-border">
+                      <img src={url} alt={`Banner ${i + 1}`} className="w-full h-full object-cover" />
+                      {i === 0 && (
+                        <span className="absolute top-1 left-1 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded">
+                          Principal
+                        </span>
+                      )}
+                      <button
+                        onClick={() => handleRemoveHeroImage(i)}
+                        className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                        title="Remover"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+
+                  {heroImages.length < 4 && (
+                    <button
+                      onClick={() => heroInputRef.current?.click()}
+                      disabled={isUploadingHero}
+                      className="aspect-video rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center hover:border-primary transition-colors text-muted-foreground hover:text-primary"
+                    >
+                      {isUploadingHero ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <>
+                          <Plus className="w-5 h-5 mb-1" />
+                          <span className="text-xs">Adicionar</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                <input
+                  ref={heroInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleHeroUpload}
+                />
+
+                {heroImages.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Nenhuma imagem configurada — o banner padrão do site será exibido.
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {heroImages.length}/4 imagens · Passe o mouse sobre a imagem para removê-la · A primeira imagem é a principal
+                </p>
+              </div>
+            )}
+          </div>
 
           {/* Builder Logo Settings */}
           <div className="bg-card rounded-xl p-6 shadow-sm mb-6">
