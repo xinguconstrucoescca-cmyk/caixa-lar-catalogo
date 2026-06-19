@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Home, LogOut, Eye, Save, ExternalLink, Loader2, Upload, Trash2, ImageIcon, Images, Plus } from "lucide-react";
+import FaqManager from "@/components/admin/FaqManager";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -545,6 +546,15 @@ const AdminSettings = () => {
             <p className="text-sm text-muted-foreground">
               Você também pode definir texto e link personalizados para cada imóvel na página de edição. Quando não configurado, o imóvel usará estas configurações padrão.
             </p>
+          </div>
+
+          {/* FAQ */}
+          <div className="bg-card rounded-xl shadow-sm p-6">
+            <h2 className="text-lg font-semibold mb-1">Perguntas Frequentes (FAQ)</h2>
+            <p className="text-sm text-muted-foreground mb-5">
+              Perguntas e respostas exibidas na página principal. Arraste para reordenar, use o olho para ocultar sem excluir.
+            </p>
+            <FaqManager />
           </div>
         </div>
       </main>
