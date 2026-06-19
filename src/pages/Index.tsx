@@ -66,29 +66,36 @@ const Index = () => {
       <HeroBanner />
 
       {/* Properties Catalog */}
-      <section className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl md:text-2xl font-bold text-foreground">Modelos Disponíveis</h2>
+      <section className="container mx-auto px-3 sm:px-4 py-6 md:py-8">
+        <div className="flex items-center justify-between mb-4 md:mb-6">
+          <h2 className="text-lg md:text-2xl font-bold text-foreground">Modelos Disponíveis</h2>
           {!isLoading && <span className="chip">{properties.length} imóveis</span>}
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 6 }).map((_, i) => <PropertySkeleton key={i} />)}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
+            {/* 4 skeletons on mobile, 6 on larger screens */}
+            {Array.from({ length: 4 }).map((_, i) => (
+              <PropertySkeleton key={i} />
+            ))}
+            <div className="hidden sm:block"><PropertySkeleton /></div>
+            <div className="hidden lg:block"><PropertySkeleton /></div>
           </div>
         ) : isError ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground mb-4">Não foi possível carregar os imóveis. Verifique sua conexão.</p>
-            <button onClick={() => window.location.reload()} className="btn-caixa">
+          <div className="text-center py-10">
+            <p className="text-muted-foreground text-sm mb-4">
+              Não foi possível carregar os imóveis. Verifique sua conexão.
+            </p>
+            <button onClick={() => window.location.reload()} className="btn-caixa text-sm">
               Tentar novamente
             </button>
           </div>
         ) : properties.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">Nenhum imóvel disponível no momento.</p>
+          <div className="text-center py-10">
+            <p className="text-muted-foreground text-sm">Nenhum imóvel disponível no momento.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
             {properties.map((property, index) => (
               <PropertyCard
                 key={property.id}
@@ -104,17 +111,17 @@ const Index = () => {
       <FaqSection />
 
       {/* CTA Section */}
-      <section className="bg-primary text-primary-foreground py-12">
+      <section className="bg-primary text-primary-foreground py-10 md:py-12">
         <div className="container mx-auto px-4 text-center">
-          <h2 className="text-xl md:text-2xl font-bold mb-3">Pronto para realizar seu sonho?</h2>
-          <p className="text-sm md:text-base opacity-80 mb-6 max-w-lg mx-auto">
+          <h2 className="text-lg md:text-2xl font-bold mb-2 md:mb-3">Pronto para realizar seu sonho?</h2>
+          <p className="text-sm opacity-80 mb-5 md:mb-6 max-w-lg mx-auto">
             Entre em contato conosco e descubra as melhores condições de financiamento pela CAIXA.
           </p>
           <a
             href="https://form.respondi.app/EkZfiMBp"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block btn-caixa-accent"
+            className="inline-block btn-caixa-accent text-sm md:text-base"
           >
             Simular Financiamento
           </a>
