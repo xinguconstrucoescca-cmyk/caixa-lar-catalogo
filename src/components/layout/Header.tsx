@@ -49,14 +49,14 @@ export function Header() {
             <div className="flex flex-col gap-3">
               <Link
                 to="/"
-                className="text-primary-foreground/80 hover:text-primary-foreground transition-colors font-medium py-2"
+                className="text-primary-foreground/80 hover:text-primary-foreground transition-colors font-medium py-3"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Catálogo
               </Link>
               <Link
                 to="/admin/login"
-                className="text-primary-foreground/80 hover:text-primary-foreground transition-colors font-medium py-2 block cursor-pointer"
+                className="text-primary-foreground/80 hover:text-primary-foreground transition-colors font-medium py-3 block cursor-pointer"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Área Admin

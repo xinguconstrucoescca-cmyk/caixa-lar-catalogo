@@ -46,7 +46,7 @@
     --caixa-blue-light: 210 60% 40%;
     --caixa-orange: 30 95% 50%;
     --caixa-orange-light: 35 95% 60%;
-    
+
     /* Gradients */
     --gradient-primary: linear-gradient(135deg, hsl(213, 70%, 25%) 0%, hsl(210, 60%, 40%) 100%);
     --gradient-accent: linear-gradient(135deg, hsl(30, 95%, 50%) 0%, hsl(35, 95%, 60%) 100%);
@@ -112,46 +112,97 @@
     @apply border-border;
   }
 
+  html {
+    /* Smooth anchor scrolling */
+    scroll-behavior: smooth;
+    /* Prevent horizontal overflow on mobile */
+    overflow-x: hidden;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    /* Remove blue flash on tap (iOS/Android) */
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+    /* Respect iOS notch/safe areas */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /* Prevent double-tap zoom on buttons and links */
+  button, a, [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* Minimum 44×44px tap targets on touch devices */
+  @media (pointer: coarse) {
+    button:not([class*="h-"]):not([class*="size-"]),
+    a:not([class*="h-"]) {
+      min-height: 44px;
+    }
   }
 }
 
 @layer components {
   .btn-caixa {
-    @apply bg-primary text-primary-foreground font-semibold px-6 py-3 rounded-lg;
-    @apply hover:opacity-90 transition-all duration-200;
+    @apply bg-primary text-primary-foreground font-semibold px-6 rounded-lg;
+    @apply hover:opacity-90 active:opacity-80 transition-all duration-200;
     @apply shadow-md hover:shadow-lg;
+    /* Guaranteed 44px tap target */
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .btn-caixa-accent {
-    @apply font-semibold px-6 py-3 rounded-lg;
+    @apply font-semibold px-6 rounded-lg;
     @apply transition-all duration-200;
-    @apply shadow-md hover:shadow-lg hover:scale-105;
+    @apply shadow-md hover:shadow-lg active:opacity-90;
     background: var(--gradient-accent);
     color: hsl(var(--accent-foreground));
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Scale only on true hover devices (not touchscreens) */
+  @media (hover: hover) {
+    .btn-caixa-accent:hover {
+      transform: scale(1.04);
+    }
   }
 
   .card-property {
     @apply bg-card rounded-xl overflow-hidden;
     box-shadow: var(--shadow-card);
-    @apply transition-all duration-300 hover:scale-[1.02];
+    @apply transition-shadow duration-300;
     contain: layout style;
-    will-change: transform;
   }
 
-  .card-property:hover {
-    box-shadow: var(--shadow-elevated);
+  /* Lift effect only on pointer devices (desktop) */
+  @media (hover: hover) {
+    .card-property:hover {
+      box-shadow: var(--shadow-elevated);
+      transform: translateY(-2px);
+    }
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium;
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium;
     @apply bg-secondary text-secondary-foreground;
   }
 
+  @media (min-width: 640px) {
+    .chip {
+      @apply px-3 py-1.5 text-sm gap-1.5;
+    }
+  }
+
   .chip-accent {
-    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium;
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium;
     background: hsl(var(--accent) / 0.15);
     color: hsl(var(--accent));
   }
@@ -161,9 +212,23 @@
     @apply text-primary-foreground;
   }
 
+  /* Floating CTA — accounts for iOS home-bar safe area */
   .floating-cta {
-    @apply fixed bottom-6 left-4 right-4 z-50;
-    @apply md:left-auto md:right-6 md:w-auto;
+    @apply fixed left-0 right-0 z-50;
+    bottom: 0;
+    padding: 10px 16px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 8px));
+    background: hsl(var(--background) / 0.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid hsl(var(--border));
+    @apply shadow-lg;
+  }
+
+  @media (min-width: 1024px) {
+    .floating-cta {
+      display: none;
+    }
   }
 }
 

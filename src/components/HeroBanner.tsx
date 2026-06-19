@@ -68,7 +68,7 @@ const HeroBanner = () => {
   };
 
   return (
-    <section className="relative h-64 md:h-80 overflow-hidden bg-primary">
+    <section className="relative h-52 sm:h-64 md:h-80 overflow-hidden bg-primary">
       <img
         src={images[current]}
         alt="Banner principal"
@@ -81,21 +81,32 @@ const HeroBanner = () => {
       />
       <div className="absolute inset-0 bg-gradient-hero opacity-60" />
       <div className="absolute inset-0 flex items-center justify-center">
-        <div className="text-center text-primary-foreground px-4">
-          <h1 className="text-2xl md:text-4xl font-bold mb-2">Catálogo de Imóveis</h1>
-          <p className="text-sm md:text-lg opacity-90">Realize o sonho da casa própria com a CAIXA</p>
+        <div className="text-center text-primary-foreground px-4 max-w-lg">
+          <h1 className="text-xl sm:text-2xl md:text-4xl font-bold mb-1 md:mb-2 leading-tight">
+            Catálogo de Imóveis
+          </h1>
+          <p className="text-xs sm:text-sm md:text-lg opacity-90">
+            Realize o sonho da casa própria com a CAIXA
+          </p>
         </div>
       </div>
 
       {images.length > 1 && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+        /* Each dot has a 44×44px touch area around a small visual indicator */
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex">
           {images.map((_, i) => (
             <button
               key={i}
               onClick={() => goTo(i)}
-              className={`w-2 h-2 rounded-full transition-all ${i === current ? "bg-white scale-125" : "bg-white/50"}`}
               aria-label={`Imagem ${i + 1}`}
-            />
+              className="flex items-center justify-center w-10 h-11"
+            >
+              <span
+                className={`block rounded-full transition-all duration-300 ${
+                  i === current ? "w-4 h-2 bg-white" : "w-2 h-2 bg-white/50"
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}
