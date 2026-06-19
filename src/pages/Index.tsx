@@ -4,6 +4,7 @@ import { PropertyCard } from "@/components/property/PropertyCard";
 import { getPublishedProperties } from "@/services/publishService";
 import { getBuilderLogoUrl } from "@/services/builderLogoService";
 import HeroBanner from "@/components/HeroBanner";
+import FaqSection from "@/components/FaqSection";
 import { logVisit, isIpBlocked } from "@/services/visitorService";
 
 const PropertySkeleton = () => (
@@ -99,6 +100,8 @@ const Index = () => {
           </div>
         )}
       </section>
+
+      <FaqSection />
 
       {/* CTA Section */}
       <section className="bg-primary text-primary-foreground py-12">
