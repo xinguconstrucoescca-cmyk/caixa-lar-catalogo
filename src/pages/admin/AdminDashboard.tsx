@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import CatalogOrderManager from "@/components/admin/CatalogOrderManager";
 import {
   Home,
   Plus,
@@ -105,7 +106,10 @@ const mapDbToProperty = (db: PropertyFromDB): Property => ({
   cardImageUrls: db.card_image_urls || [],
 });
 
+type DashTab = "imoveis" | "ordem";
+
 const AdminDashboard = () => {
+  const [activeTab, setActiveTab] = useState<DashTab>("imoveis");
   const [searchTerm, setSearchTerm] = useState("");
   const [propertyList, setPropertyList] = useState<Property[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -506,8 +510,17 @@ const AdminDashboard = () => {
       <div className="bg-card border-b">
         <div className="container mx-auto px-4">
           <nav className="flex gap-1 overflow-x-auto">
-            <button className="px-4 py-3 text-sm font-medium border-b-2 border-primary text-primary">
+            <button
+              onClick={() => setActiveTab("imoveis")}
+              className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === "imoveis" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            >
               Imóveis
+            </button>
+            <button
+              onClick={() => setActiveTab("ordem")}
+              className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === "ordem" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            >
+              Ordenar Catálogo
             </button>
             <Link
               to="/admin/settings"
@@ -533,6 +546,15 @@ const AdminDashboard = () => {
 
       {/* Content */}
       <main className="container mx-auto px-4 py-6">
+        {/* ── Ordenar Catálogo Tab ── */}
+        {activeTab === "ordem" && (
+          <div className="bg-card rounded-xl shadow-sm p-6">
+            <h2 className="text-lg font-semibold mb-1">Ordem do Catálogo</h2>
+            <CatalogOrderManager />
+          </div>
+        )}
+
+        {activeTab === "imoveis" && <>
         {/* Actions Bar */}
         <div className="flex flex-col md:flex-row gap-4 mb-6">
           <div className="relative flex-1">
@@ -695,6 +717,7 @@ const AdminDashboard = () => {
             </>
           )}
         </div>
+        </> /* end activeTab === "imoveis" */}
       </main>
 
       {/* Property Form Dialog */}
