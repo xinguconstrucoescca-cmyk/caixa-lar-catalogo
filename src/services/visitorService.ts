@@ -51,12 +51,16 @@ export interface BlockedIp {
 }
 
 // ─── Geo / IP detection ──────────────────────────────────────────────────────
-// Strategy: 1) ipify → get real IP (almost never fails)
-//           2) ip2location.io → enrich with geo/proxy data
-//           3) ipapi.co → geo fallback if ip2location fails
-//           Result: IP is always real even when geo lookup fails
-
-const IP2LOC_KEY = import.meta.env.VITE_IP2LOCATION_KEY as string | undefined;
+// IMPORTANT: these lookups run in the visitor's BROWSER, so every provider must
+// return CORS headers (Access-Control-Allow-Origin). ip2location.io is NOT used
+// here: even with a valid key it sends no CORS header, so the browser blocks the
+// response for every visitor. To use ip2location (for city + is_proxy), proxy it
+// through a server (e.g. a Supabase Edge Function) and call that endpoint.
+//
+// Strategy: 1) ipify        → real IP (CORS *, very reliable)
+//           2) ipapi.co     → full geo (city/region), per-visitor-IP free quota
+//           3) get.geojs.io → CORS-safe fallback (country/isp/timezone)
+//           Result: IP is always real; geo degrades gracefully.
 
 let visitorCache: VisitorInfo | null = null;
 
@@ -72,22 +76,21 @@ async function getIpOnly(): Promise<string> {
   }
 }
 
-async function enrichWithIp2Location(ip: string): Promise<Partial<VisitorInfo>> {
+async function enrichWithGeoJs(ip: string): Promise<Partial<VisitorInfo>> {
   try {
-    const url = `https://api.ip2location.io/?key=${IP2LOC_KEY}&ip=${ip}&format=json`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    const res = await fetch(`https://get.geojs.io/v1/ip/geo/${ip}.json`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return {};
     const d = await res.json();
-    if (d.error) return {};
     return {
-      city: d.city_name || undefined,
-      region: d.region_name || undefined,
-      country: d.country_name || undefined,
-      isp: d.isp || d.as || undefined,
-      timezone: d.time_zone || undefined,
-      is_proxy: d.is_proxy === true || d.is_proxy === "YES",
-      zip_code: d.zip_code || undefined,
-      latitude: typeof d.latitude === "number" ? d.latitude : undefined,
-      longitude: typeof d.longitude === "number" ? d.longitude : undefined,
+      city: d.city || undefined,
+      region: d.region || undefined,
+      country: d.country || undefined,
+      isp: d.organization_name || d.organization || undefined,
+      timezone: d.timezone || undefined,
+      latitude: d.latitude ? Number(d.latitude) : undefined,
+      longitude: d.longitude ? Number(d.longitude) : undefined,
     };
   } catch {
     return {};
@@ -119,15 +122,13 @@ async function fetchVisitorInfo(): Promise<VisitorInfo> {
   // Step 1: get real IP (fast, reliable)
   const ip = await getIpOnly();
 
-  // Step 2: enrich with geo — try ip2location first, fall back to ipapi.co
+  // Step 2: enrich with geo — ipapi.co first (richer), geojs.io as CORS fallback
   let geo: Partial<VisitorInfo> = {};
   if (ip !== "unknown") {
-    if (IP2LOC_KEY) {
-      geo = await enrichWithIp2Location(ip);
-    }
-    // If ip2location gave nothing (no key or error), try ipapi.co
+    geo = await enrichWithIpApiCo(ip);
+    // If ipapi.co failed (rate limit / error), fall back to geojs.io
     if (!geo.city && !geo.country) {
-      geo = await enrichWithIpApiCo(ip);
+      geo = await enrichWithGeoJs(ip);
     }
   }
 
