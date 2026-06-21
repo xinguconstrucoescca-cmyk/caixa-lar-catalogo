@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { logVisit, isIpBlocked } from "@/services/visitorService";
+import { logVisit, isIpBlocked, recordVisitDuration } from "@/services/visitorService";
 import { ArrowLeft, Bed, Bath, Car, Ruler, MapPin, Loader2 } from "lucide-react";
 import { getPublishedPropertyById, getPublishedSimulationConfig } from "@/services/publishService";
 import { PropertyGallery } from "@/components/property/PropertyGallery";
@@ -14,8 +14,35 @@ const PropertyDetails = () => {
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
-    logVisit(`/imovel/${id}`);
+    if (!id) return;
     isIpBlocked().then(setBlocked);
+
+    // Registra a visita e, ao sair, grava quanto tempo o usuário ficou no modelo.
+    let visitId: string | null = null;
+    let sent = false;
+    const start = Date.now();
+
+    logVisit(`/imovel/${id}`).then((vid) => { visitId = vid; });
+
+    const flush = () => {
+      if (sent || !visitId) return;
+      sent = true;
+      const seconds = Math.round((Date.now() - start) / 1000);
+      recordVisitDuration(visitId, seconds);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+      flush(); // navegação dentro do SPA (volta ao catálogo)
+    };
   }, [id]);
 
   if (blocked) {
