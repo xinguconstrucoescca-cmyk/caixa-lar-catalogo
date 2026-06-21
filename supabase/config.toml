@@ -1,1 +1,5 @@
 project_id = "txsxjxtrtceaijpsoony"
+
+# geo-lookup é chamado por visitantes anônimos (log de visitas), então não exige JWT.
+[functions.geo-lookup]
+verify_jwt = false
