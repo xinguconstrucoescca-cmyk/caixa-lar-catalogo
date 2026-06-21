@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Home, LogOut, Eye, User, Loader2, RefreshCw, Trash2,
   ChevronLeft, ChevronRight, Ban, ShieldOff, Monitor, Smartphone, Tablet,
+  Clock, Users, Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,12 +23,24 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   getTopIps, getAllVisits, clearVisitorLogs,
   getBlockedIps, blockIp, unblockIp,
-  IpStat, VisitRow, BlockedIp,
+  getTopProperties, getPropertyVisitorDurations,
+  IpStat, VisitRow, BlockedIp, PropertyStat, PropertyVisitorStat,
 } from "@/services/visitorService";
 
 const PAGE_SIZE = 100;
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+// Formata segundos em "Xh Ym", "Xm Ys" ou "Xs"
+const fmtDuration = (s: number) => {
+  if (!s || s <= 0) return "—";
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  if (m === 0) return `${sec}s`;
+  if (m < 60) return `${m}m ${sec}s`;
+  const h = Math.floor(m / 60);
+  return `${h}h ${m % 60}m`;
+};
 
 const DeviceIcon = ({ type }: { type?: string }) => {
   if (type === "mobile") return <Smartphone className="w-3.5 h-3.5" />;
@@ -49,18 +62,24 @@ const referrerLabel = (ref?: string) => {
   }
 };
 
-type Tab = "top" | "all" | "blocked";
+type Tab = "models" | "top" | "all" | "blocked";
 
 const AdminVisitors = () => {
   const { user, isAdmin, isLoading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const [tab, setTab] = useState<Tab>("top");
+  const [tab, setTab] = useState<Tab>("models");
   const [topIps, setTopIps] = useState<IpStat[]>([]);
   const [allVisits, setAllVisits] = useState<VisitRow[]>([]);
   const [totalVisits, setTotalVisits] = useState(0);
   const [blockedIps, setBlockedIps] = useState<BlockedIp[]>([]);
+  const [properties, setProperties] = useState<PropertyStat[]>([]);
+
+  // Dialog: usuários de um modelo específico
+  const [selectedProp, setSelectedProp] = useState<PropertyStat | null>(null);
+  const [propVisitors, setPropVisitors] = useState<PropertyVisitorStat[]>([]);
+  const [loadingVisitors, setLoadingVisitors] = useState(false);
   const [page, setPage] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isClearOpen, setIsClearOpen] = useState(false);
@@ -80,16 +99,26 @@ const AdminVisitors = () => {
 
   const loadData = async (p = page) => {
     setIsLoading(true);
-    const [tops, visits, blocked] = await Promise.all([
+    const [tops, visits, blocked, props] = await Promise.all([
       getTopIps(50),
       getAllVisits(p, PAGE_SIZE),
       getBlockedIps(),
+      getTopProperties(50),
     ]);
     setTopIps(tops);
     setAllVisits(visits.rows);
     setTotalVisits(visits.total);
     setBlockedIps(blocked);
+    setProperties(props);
     setIsLoading(false);
+  };
+
+  const openProperty = async (prop: PropertyStat) => {
+    setSelectedProp(prop);
+    setLoadingVisitors(true);
+    const visitors = await getPropertyVisitorDurations(prop.property_id);
+    setPropVisitors(visitors);
+    setLoadingVisitors(false);
   };
 
   useEffect(() => {
@@ -235,14 +264,20 @@ const AdminVisitors = () => {
         </div>
 
         {/* Sub-tabs */}
-        <div className="flex gap-1 border-b">
-          {(["top", "all", "blocked"] as Tab[]).map((t) => (
+        <div className="flex gap-1 border-b overflow-x-auto">
+          {(["models", "top", "all", "blocked"] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
             >
-              {t === "top" ? "Top IPs" : t === "all" ? "Todos os Acessos" : `Bloqueados (${blockedIps.length})`}
+              {t === "models"
+                ? "Modelos Mais Acessados"
+                : t === "top"
+                ? "Top IPs"
+                : t === "all"
+                ? "Todos os Acessos"
+                : `Bloqueados (${blockedIps.length})`}
             </button>
           ))}
         </div>
@@ -253,6 +288,59 @@ const AdminVisitors = () => {
           </div>
         ) : (
           <>
+            {/* ── MODELOS MAIS ACESSADOS ──────────────────────────────── */}
+            {tab === "models" && (
+              <div className="bg-card rounded-xl shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-8">#</TableHead>
+                        <TableHead>Modelo</TableHead>
+                        <TableHead className="text-right">Visualizações</TableHead>
+                        <TableHead className="hidden sm:table-cell text-right">Visitantes</TableHead>
+                        <TableHead className="hidden md:table-cell text-right">Tempo médio</TableHead>
+                        <TableHead className="hidden md:table-cell text-right">Tempo total</TableHead>
+                        <TableHead className="text-right">Usuários</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {properties.length === 0 ? (
+                        <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Nenhum acesso a modelos ainda.</TableCell></TableRow>
+                      ) : properties.map((p, i) => (
+                        <TableRow key={p.path}>
+                          <TableCell className="text-muted-foreground text-xs">{i + 1}</TableCell>
+                          <TableCell>
+                            <span className="flex items-center gap-2 font-medium">
+                              <Building2 className="w-4 h-4 text-primary shrink-0" />
+                              <Link to={`/imovel/${p.property_id}`} target="_blank" className="hover:underline">
+                                {p.title || <span className="font-mono text-xs text-muted-foreground">{p.path}</span>}
+                              </Link>
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Badge variant={i === 0 ? "default" : "secondary"}>{p.total_views.toLocaleString("pt-BR")}</Badge>
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell text-right text-sm text-muted-foreground">
+                            <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" />{p.unique_visitors.toLocaleString("pt-BR")}</span>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell text-right text-sm text-muted-foreground">
+                            <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" />{fmtDuration(p.avg_seconds)}</span>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell text-right text-sm text-muted-foreground">{fmtDuration(p.total_seconds)}</TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={() => openProperty(p)}>
+                              <Eye className="w-3.5 h-3.5" /> Ver
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
+
             {/* ── TOP IPs ─────────────────────────────────────────────── */}
             {tab === "top" && (
               <div className="bg-card rounded-xl shadow-sm overflow-hidden">
@@ -407,6 +495,71 @@ const AdminVisitors = () => {
           </>
         )}
       </main>
+
+      {/* Usuários por modelo (tempo de permanência) */}
+      <Dialog open={!!selectedProp} onOpenChange={(o) => { if (!o) { setSelectedProp(null); setPropVisitors([]); } }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-primary" />
+              {selectedProp?.title || "Modelo"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-2">
+            <div className="grid grid-cols-3 gap-3 mb-4 text-center">
+              <div className="bg-muted rounded-lg p-2">
+                <p className="text-lg font-bold">{selectedProp?.total_views.toLocaleString("pt-BR")}</p>
+                <p className="text-[11px] text-muted-foreground">Visualizações</p>
+              </div>
+              <div className="bg-muted rounded-lg p-2">
+                <p className="text-lg font-bold">{selectedProp?.unique_visitors.toLocaleString("pt-BR")}</p>
+                <p className="text-[11px] text-muted-foreground">Visitantes</p>
+              </div>
+              <div className="bg-muted rounded-lg p-2">
+                <p className="text-lg font-bold">{fmtDuration(selectedProp?.avg_seconds || 0)}</p>
+                <p className="text-[11px] text-muted-foreground">Tempo médio</p>
+              </div>
+            </div>
+
+            {loadingVisitors ? (
+              <div className="flex items-center justify-center py-10">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            ) : (
+              <div className="max-h-[50vh] overflow-y-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>IP</TableHead>
+                      <TableHead className="hidden sm:table-cell">Cidade</TableHead>
+                      <TableHead className="text-right">Acessos</TableHead>
+                      <TableHead className="text-right">Tempo total</TableHead>
+                      <TableHead className="hidden sm:table-cell text-right">Último acesso</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {propVisitors.length === 0 ? (
+                      <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Sem dados de usuários.</TableCell></TableRow>
+                    ) : propVisitors.map((v) => (
+                      <TableRow key={v.ip}>
+                        <TableCell className="font-mono text-xs">{v.ip}</TableCell>
+                        <TableCell className="hidden sm:table-cell text-xs text-muted-foreground">
+                          {[v.city, v.region].filter(Boolean).join(", ") || "—"}
+                        </TableCell>
+                        <TableCell className="text-right text-sm">{v.views}</TableCell>
+                        <TableCell className="text-right text-sm font-medium">
+                          <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-muted-foreground" />{fmtDuration(v.total_seconds)}</span>
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell text-right text-xs text-muted-foreground whitespace-nowrap">{fmt(v.last_seen)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Block IP dialog */}
       <Dialog open={!!blockTarget} onOpenChange={(o) => { if (!o) { setBlockTarget(null); setBlockReason(""); } }}>

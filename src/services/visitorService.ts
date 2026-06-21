@@ -51,12 +51,16 @@ export interface BlockedIp {
 }
 
 // ─── Geo / IP detection ──────────────────────────────────────────────────────
-// Strategy: 1) ipify → get real IP (almost never fails)
-//           2) ip2location.io → enrich with geo/proxy data
-//           3) ipapi.co → geo fallback if ip2location fails
-//           Result: IP is always real even when geo lookup fails
-
-const IP2LOC_KEY = import.meta.env.VITE_IP2LOCATION_KEY as string | undefined;
+// ip2location is the PRIMARY source. It returns no CORS headers, so it can't be
+// called directly from the browser — we proxy it through the "geo-lookup" Supabase
+// Edge Function (server-side, full data incl. is_proxy/zip). If the proxy is
+// unavailable, we degrade to CORS-enabled providers.
+//
+// Strategy: 1) ipify           → real IP (CORS *, very reliable)
+//           2) geo-lookup (fn) → ip2location via server proxy — PRIMARY
+//           3) ipapi.co        → CORS fallback (city/region)
+//           4) get.geojs.io    → CORS fallback (country/isp/timezone)
+//           Result: IP is always real; geo degrades gracefully.
 
 let visitorCache: VisitorInfo | null = null;
 
@@ -72,22 +76,49 @@ async function getIpOnly(): Promise<string> {
   }
 }
 
+// PRIMARY: ip2location.io proxied server-side via Supabase Edge Function.
 async function enrichWithIp2Location(ip: string): Promise<Partial<VisitorInfo>> {
   try {
-    const url = `https://api.ip2location.io/?key=${IP2LOC_KEY}&ip=${ip}&format=json`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    const d = await res.json();
-    if (d.error) return {};
+    const invoke = supabase.functions.invoke("geo-lookup", { body: { ip } });
+    // Guard against a hanging function call (it gates the catalog render).
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000));
+    const result = await Promise.race([invoke, timeout]);
+    if (!result) return {};
+
+    const { data, error } = result as { data: Record<string, unknown> | null; error: unknown };
+    if (error || !data || (data as { error?: unknown }).error) return {};
+
     return {
-      city: d.city_name || undefined,
-      region: d.region_name || undefined,
-      country: d.country_name || undefined,
-      isp: d.isp || d.as || undefined,
-      timezone: d.time_zone || undefined,
-      is_proxy: d.is_proxy === true || d.is_proxy === "YES",
-      zip_code: d.zip_code || undefined,
-      latitude: typeof d.latitude === "number" ? d.latitude : undefined,
-      longitude: typeof d.longitude === "number" ? d.longitude : undefined,
+      city: (data.city as string) || undefined,
+      region: (data.region as string) || undefined,
+      country: (data.country as string) || undefined,
+      isp: (data.isp as string) || undefined,
+      timezone: (data.timezone as string) || undefined,
+      is_proxy: data.is_proxy === true,
+      zip_code: (data.zip_code as string) || undefined,
+      latitude: typeof data.latitude === "number" ? (data.latitude as number) : undefined,
+      longitude: typeof data.longitude === "number" ? (data.longitude as number) : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function enrichWithGeoJs(ip: string): Promise<Partial<VisitorInfo>> {
+  try {
+    const res = await fetch(`https://get.geojs.io/v1/ip/geo/${ip}.json`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return {};
+    const d = await res.json();
+    return {
+      city: d.city || undefined,
+      region: d.region || undefined,
+      country: d.country || undefined,
+      isp: d.organization_name || d.organization || undefined,
+      timezone: d.timezone || undefined,
+      latitude: d.latitude ? Number(d.latitude) : undefined,
+      longitude: d.longitude ? Number(d.longitude) : undefined,
     };
   } catch {
     return {};
@@ -119,15 +150,15 @@ async function fetchVisitorInfo(): Promise<VisitorInfo> {
   // Step 1: get real IP (fast, reliable)
   const ip = await getIpOnly();
 
-  // Step 2: enrich with geo — try ip2location first, fall back to ipapi.co
+  // Step 2: enrich with geo — ip2location (proxy) first, then CORS fallbacks
   let geo: Partial<VisitorInfo> = {};
   if (ip !== "unknown") {
-    if (IP2LOC_KEY) {
-      geo = await enrichWithIp2Location(ip);
-    }
-    // If ip2location gave nothing (no key or error), try ipapi.co
+    geo = await enrichWithIp2Location(ip);
     if (!geo.city && !geo.country) {
       geo = await enrichWithIpApiCo(ip);
+    }
+    if (!geo.city && !geo.country) {
+      geo = await enrichWithGeoJs(ip);
     }
   }
 
@@ -144,15 +175,19 @@ function getDeviceType(): string {
 
 // ─── Log visit ────────────────────────────────────────────────────────────────
 
-export async function logVisit(path = "/"): Promise<void> {
+// Returns the inserted visit id (generated client-side) so the caller can later
+// record how long the visitor stayed on the page (see recordVisitDuration).
+export async function logVisit(path = "/"): Promise<string | null> {
   try {
     const info = await fetchVisitorInfo();
     const referrer = document.referrer || undefined;
     const language = navigator.language || undefined;
     const userAgent = navigator.userAgent || undefined;
     const timezone = info.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+    const id = crypto.randomUUID();
 
-    await supabase.from("visitor_logs").insert({
+    const { error } = await supabase.from("visitor_logs").insert({
+      id,
       ip: info.ip,
       path,
       device_type: getDeviceType(),
@@ -169,8 +204,10 @@ export async function logVisit(path = "/"): Promise<void> {
       latitude: info.latitude,
       longitude: info.longitude,
     });
+    return error ? null : id;
   } catch {
     // non-critical
+    return null;
   }
 }
 
@@ -254,4 +291,75 @@ export async function unblockIp(id: string): Promise<boolean> {
   blockedCache = null;
   const { error } = await supabase.from("blocked_ips").delete().eq("id", id);
   return !error;
+}
+
+// ─── Engajamento por modelo (imóvel) ──────────────────────────────────────────
+
+export interface PropertyStat {
+  property_id: string;
+  title: string | null;
+  path: string;
+  total_views: number;
+  unique_visitors: number;
+  avg_seconds: number;
+  total_seconds: number;
+}
+
+export interface PropertyVisitorStat {
+  ip: string;
+  city?: string;
+  region?: string;
+  views: number;
+  total_seconds: number;
+  last_seen: string;
+}
+
+// Grava quanto tempo (segundos) o visitante ficou na página do imóvel.
+export async function recordVisitDuration(id: string, seconds: number): Promise<void> {
+  if (!id || seconds <= 0) return;
+  try {
+    await supabase.rpc("record_visit_duration", {
+      p_id: id,
+      p_seconds: Math.round(seconds),
+    });
+  } catch {
+    // non-critical
+  }
+}
+
+// Modelos mais acessados (views, visitantes únicos, tempo médio e total).
+export async function getTopProperties(limit = 50): Promise<PropertyStat[]> {
+  const { data, error } = await supabase.rpc("get_top_properties", { p_limit: limit });
+  if (error) { console.error("getTopProperties:", error); return []; }
+  const rows = (data || []) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    property_id: String(r.property_id),
+    title: (r.title as string) ?? null,
+    path: String(r.path),
+    total_views: Number(r.total_views) || 0,
+    unique_visitors: Number(r.unique_visitors) || 0,
+    avg_seconds: Number(r.avg_seconds) || 0,
+    total_seconds: Number(r.total_seconds) || 0,
+  }));
+}
+
+// Tempo que cada usuário (IP) passou em um modelo específico.
+export async function getPropertyVisitorDurations(
+  propertyId: string,
+  limit = 100
+): Promise<PropertyVisitorStat[]> {
+  const { data, error } = await supabase.rpc("get_property_visitor_durations", {
+    p_property_id: propertyId,
+    p_limit: limit,
+  });
+  if (error) { console.error("getPropertyVisitorDurations:", error); return []; }
+  const rows = (data || []) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    ip: String(r.ip),
+    city: (r.city as string) || undefined,
+    region: (r.region as string) || undefined,
+    views: Number(r.views) || 0,
+    total_seconds: Number(r.total_seconds) || 0,
+    last_seen: String(r.last_seen),
+  }));
 }
