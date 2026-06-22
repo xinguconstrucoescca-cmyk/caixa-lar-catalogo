@@ -8,7 +8,6 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import Index from "./pages/Index";
 import PropertyDetails from "./pages/PropertyDetails";
-import ReformaBrasil from "./pages/ReformaBrasil";
 import NotFound from "./pages/NotFound";
 
 // Lazy load admin routes to reduce initial bundle size
@@ -49,7 +48,6 @@ const App = () => (
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<Index />} />
                 <Route path="/imovel/:id" element={<PropertyDetails />} />
-                <Route path="/reforma-brasil" element={<ReformaBrasil />} />
               </Route>
 
               {/* Admin Routes - Lazy loaded */}

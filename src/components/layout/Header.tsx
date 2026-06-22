@@ -25,12 +25,6 @@ export function Header() {
               Catálogo
             </Link>
             <Link
-              to="/reforma-brasil"
-              className="text-primary-foreground/80 hover:text-primary-foreground transition-colors font-medium"
-            >
-              Reforma Brasil
-            </Link>
-            <Link
               to="/admin/login"
               className="text-primary-foreground/80 hover:text-primary-foreground transition-colors font-medium cursor-pointer"
             >
@@ -59,13 +53,6 @@ export function Header() {
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Catálogo
-              </Link>
-              <Link
-                to="/reforma-brasil"
-                className="text-primary-foreground/80 hover:text-primary-foreground transition-colors font-medium py-3"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Reforma Brasil
               </Link>
               <Link
                 to="/admin/login"
