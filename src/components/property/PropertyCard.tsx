@@ -16,6 +16,8 @@ interface PropertyCardProps {
     priceRange?: string;
     mainImage: string;
     cardImages?: string[]; // up to 3 rotating images
+    installmentValue?: string;
+    installmentEnabled?: boolean;
   };
   builderLogoUrl?: string | null;
   eager?: boolean;
@@ -123,6 +125,16 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
         {property.priceRange && (
           <div className="absolute top-3 left-3 z-10">
             <span className="chip-accent font-semibold text-xs">{property.priceRange}</span>
+          </div>
+        )}
+
+        {/* Parcela inicial em destaque */}
+        {property.installmentEnabled && property.installmentValue && (
+          <div className="absolute top-3 right-3 z-10">
+            <span className="flex flex-col items-center leading-tight bg-gradient-accent text-accent-foreground rounded-lg px-2.5 py-1 shadow-md">
+              <span className="text-[9px] font-medium uppercase tracking-wide opacity-90">Parcela</span>
+              <span className="text-xs font-bold">{property.installmentValue}</span>
+            </span>
           </div>
         )}
       </div>
