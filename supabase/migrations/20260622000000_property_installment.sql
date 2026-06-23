@@ -4,6 +4,9 @@ ALTER TABLE public.properties
   ADD COLUMN IF NOT EXISTS installment_enabled boolean NOT NULL DEFAULT false;
 
 -- Recria o RPC do catálogo incluindo os campos da parcela, para o card mostrar.
+-- Precisa dropar antes porque o tipo de retorno (colunas OUT) mudou.
+DROP FUNCTION IF EXISTS public.get_catalog_properties();
+
 CREATE OR REPLACE FUNCTION public.get_catalog_properties()
 RETURNS TABLE (
   id uuid,
