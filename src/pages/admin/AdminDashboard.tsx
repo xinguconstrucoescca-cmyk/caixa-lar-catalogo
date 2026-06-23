@@ -64,6 +64,8 @@ interface PropertyFromDB {
   simulation_label: string | null;
   simulation_url: string | null;
   card_image_urls: string[] | null;
+  installment_value: string | null;
+  installment_enabled: boolean | null;
 }
 
 interface Property {
@@ -84,6 +86,8 @@ interface Property {
   simulationButtonLabel?: string;
   simulationButtonUrl?: string;
   cardImageUrls?: string[];
+  installmentValue?: string;
+  installmentEnabled?: boolean;
 }
 
 const mapDbToProperty = (db: PropertyFromDB): Property => ({
@@ -104,6 +108,8 @@ const mapDbToProperty = (db: PropertyFromDB): Property => ({
   simulationButtonLabel: db.simulation_label || undefined,
   simulationButtonUrl: db.simulation_url || undefined,
   cardImageUrls: db.card_image_urls || [],
+  installmentValue: db.installment_value || undefined,
+  installmentEnabled: db.installment_enabled === true,
 });
 
 type DashTab = "imoveis" | "ordem";
@@ -153,7 +159,7 @@ const AdminDashboard = () => {
         const { data, error } = await supabase
           .from("properties")
           .select(
-            "id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, card_image_urls"
+            "id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, card_image_urls, installment_value, installment_enabled"
           )
           .order("created_at", { ascending: false });
 
@@ -216,7 +222,7 @@ const AdminDashboard = () => {
         // Reload list to reflect new URLs
         const { data: fresh } = await supabase
           .from("properties")
-          .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, card_image_urls")
+          .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, card_image_urls, installment_value, installment_enabled")
           .order("created_at", { ascending: false });
         setPropertyList((fresh || []).map(mapDbToProperty));
       }
@@ -229,7 +235,7 @@ const AdminDashboard = () => {
     try {
       const { data, error } = await supabase
         .from("properties")
-        .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, created_at, updated_at")
+        .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, installment_value, installment_enabled, created_at, updated_at")
         .order("created_at", { ascending: true });
 
       if (error) throw error;
@@ -285,6 +291,8 @@ const AdminDashboard = () => {
           floor_plan_image: p.floor_plan_image,
           simulation_label: p.simulation_label,
           simulation_url: p.simulation_url,
+          installment_value: p.installment_value ?? null,
+          installment_enabled: p.installment_enabled ?? false,
         }, { onConflict: "id" });
 
         if (!error) imported++;
@@ -293,7 +301,7 @@ const AdminDashboard = () => {
       // Reload list
       const { data: fresh } = await supabase
         .from("properties")
-        .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, card_image_urls")
+        .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, card_image_urls, installment_value, installment_enabled")
         .order("created_at", { ascending: false });
       setPropertyList((fresh || []).map(mapDbToProperty));
 
@@ -381,6 +389,8 @@ const AdminDashboard = () => {
         floor_plan_image: property.floorPlanImage || null,
         simulation_label: property.simulationButtonLabel || null,
         simulation_url: property.simulationButtonUrl || null,
+        installment_value: property.installmentValue || null,
+        installment_enabled: property.installmentEnabled ?? false,
       };
 
       if (editingProperty) {

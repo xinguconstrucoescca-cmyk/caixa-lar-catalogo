@@ -18,6 +18,8 @@ export interface PublishedProperty {
   floorPlanImage?: string;
   simulationButtonLabel?: string;
   simulationButtonUrl?: string;
+  installmentValue?: string;
+  installmentEnabled?: boolean;
 }
 
 interface PublishedDataJson {
@@ -36,6 +38,8 @@ interface PublishedDataJson {
   floor_plan_image: string | null;
   simulation_label: string | null;
   simulation_url: string | null;
+  installment_value?: string | null;
+  installment_enabled?: boolean | null;
 }
 
 /**
@@ -70,6 +74,8 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
         floorPlanImage: undefined,
         simulationButtonLabel: undefined,
         simulationButtonUrl: undefined,
+        installmentValue: (row.installment_value as string) || undefined,
+        installmentEnabled: row.installment_enabled === true,
       };
     });
   }
@@ -77,7 +83,7 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
   // Fallback (RPC not deployed yet): lightweight select without heavy columns.
   const { data, error } = await supabase
     .from("properties")
-    .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, card_image_urls")
+    .select("id, title, short_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, card_image_urls, installment_value, installment_enabled")
     .eq("status", "active");
 
   if (error) {
@@ -108,6 +114,8 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
       floorPlanImage: undefined,
       simulationButtonLabel: undefined,
       simulationButtonUrl: undefined,
+      installmentValue: (row.installment_value as string) || undefined,
+      installmentEnabled: row.installment_enabled === true,
     };
   });
 }
@@ -120,7 +128,7 @@ export async function getPublishedProperties(): Promise<PublishedProperty[]> {
 export async function getPublishedPropertyById(id: string): Promise<PublishedProperty | null> {
   const { data, error } = await supabase
     .from("properties")
-    .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, published_data")
+    .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, installment_value, installment_enabled, published_data")
     .eq("id", id)
     .maybeSingle();
 
@@ -151,6 +159,8 @@ export async function getPublishedPropertyById(id: string): Promise<PublishedPro
       floorPlanImage: pd.floor_plan_image || undefined,
       simulationButtonLabel: pd.simulation_label || undefined,
       simulationButtonUrl: pd.simulation_url || undefined,
+      installmentValue: pd.installment_value || undefined,
+      installmentEnabled: pd.installment_enabled === true,
     };
   }
 
@@ -173,6 +183,8 @@ export async function getPublishedPropertyById(id: string): Promise<PublishedPro
     floorPlanImage: (data.floor_plan_image as string) || undefined,
     simulationButtonLabel: (data.simulation_label as string) || undefined,
     simulationButtonUrl: (data.simulation_url as string) || undefined,
+    installmentValue: (data.installment_value as string) || undefined,
+    installmentEnabled: data.installment_enabled === true,
   };
 }
 
@@ -210,7 +222,7 @@ export async function publishAllChanges(): Promise<{ success: boolean; error?: s
     // 1. Fetch all properties and update published_data for each
     const { data: properties, error: fetchError } = await supabase
       .from("properties")
-      .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url");
+      .select("id, title, short_description, full_description, location, bedrooms, bathrooms, parking_spots, floor_area, price, status, main_image, gallery_images, floor_plan_image, simulation_label, simulation_url, installment_value, installment_enabled");
 
     if (fetchError) throw fetchError;
 
@@ -234,6 +246,8 @@ export async function publishAllChanges(): Promise<{ success: boolean; error?: s
             floor_plan_image: prop.floor_plan_image,
             simulation_label: prop.simulation_label,
             simulation_url: prop.simulation_url,
+            installment_value: prop.installment_value,
+            installment_enabled: prop.installment_enabled,
           },
         })
         .eq("id", prop.id);

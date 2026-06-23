@@ -15,6 +15,8 @@ export interface Property {
   status: "active" | "inactive";
   simulationButtonLabel?: string;
   simulationButtonUrl?: string;
+  installmentValue?: string;
+  installmentEnabled?: boolean;
 }
 
 export interface SimulationConfig {

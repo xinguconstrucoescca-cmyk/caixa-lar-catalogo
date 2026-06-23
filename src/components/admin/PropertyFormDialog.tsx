@@ -58,6 +58,8 @@ const PropertyFormDialog = ({
     useGlobalSimulation: true,
     simulationButtonLabel: "",
     simulationButtonUrl: "",
+    installmentEnabled: false,
+    installmentValue: "",
   });
 
   useEffect(() => {
@@ -80,6 +82,8 @@ const PropertyFormDialog = ({
         useGlobalSimulation: !property.simulationButtonLabel && !property.simulationButtonUrl,
         simulationButtonLabel: property.simulationButtonLabel || "",
         simulationButtonUrl: property.simulationButtonUrl || "",
+        installmentEnabled: property.installmentEnabled ?? false,
+        installmentValue: property.installmentValue || "",
       });
     } else {
       setFormData({
@@ -100,6 +104,8 @@ const PropertyFormDialog = ({
         useGlobalSimulation: true,
         simulationButtonLabel: "",
         simulationButtonUrl: "",
+        installmentEnabled: false,
+        installmentValue: "",
       });
     }
   }, [property, open]);
@@ -220,6 +226,8 @@ const PropertyFormDialog = ({
       floorPlanImage: formData.floorPlanImage || undefined,
       simulationButtonLabel: formData.useGlobalSimulation ? undefined : formData.simulationButtonLabel || undefined,
       simulationButtonUrl: formData.useGlobalSimulation ? undefined : formData.simulationButtonUrl || undefined,
+      installmentEnabled: formData.installmentEnabled,
+      installmentValue: formData.installmentEnabled ? formData.installmentValue || undefined : undefined,
     };
 
     onSave(savedProperty);
@@ -401,6 +409,37 @@ const PropertyFormDialog = ({
                   </span>
                 </div>
               </div>
+            </div>
+
+            {/* Parcela inicial (destaque no card) */}
+            <div className="rounded-lg border p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label className="text-base">Valor da Parcela Inicial</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Exibido em destaque no card do imóvel. Use o botão para ativar/desativar.
+                  </p>
+                </div>
+                <Switch
+                  checked={formData.installmentEnabled}
+                  onCheckedChange={(checked) =>
+                    setFormData((prev) => ({ ...prev, installmentEnabled: checked }))
+                  }
+                />
+              </div>
+              {formData.installmentEnabled && (
+                <div className="space-y-2">
+                  <Label htmlFor="installmentValue">Valor</Label>
+                  <Input
+                    id="installmentValue"
+                    value={formData.installmentValue}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, installmentValue: e.target.value }))
+                    }
+                    placeholder="Ex: R$ 599,00/mês"
+                  />
+                </div>
+              )}
             </div>
           </div>
 
