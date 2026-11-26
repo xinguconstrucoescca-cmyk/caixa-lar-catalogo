@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import CatalogOrderManager from "@/components/admin/CatalogOrderManager";
 import {
@@ -205,7 +205,7 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleMigrateImages = async () => {
+  const handleMigrateImages = async (opts: { automatico?: boolean } = {}) => {
     setIsMigrating(true);
     setMigrateProgress({ done: 0, total: 0 });
     const result = await migrateBase64Images((done, total) => setMigrateProgress({ done, total }));
@@ -225,7 +225,7 @@ const AdminDashboard = () => {
     }
     if (result.success) {
       if (result.imagesConverted === 0) {
-        if (!comp.comprimidas) {
+        if (!comp.comprimidas && !opts.automatico) {
           toast({ title: "Tudo certo", description: "As imagens já estão otimizadas." });
         }
       } else {
@@ -245,6 +245,17 @@ const AdminDashboard = () => {
       toast({ title: "Erro na otimização", description: result.error || "Falha ao converter imagens.", variant: "destructive" });
     }
   };
+
+  // Otimização AUTOMÁTICA: ao abrir o painel, roda em segundo plano uma vez
+  // por carregamento da página. É idempotente — sem imagens grandes/base64
+  // só faz a listagem e não mostra nada; quando comprime, avisa com um toast.
+  const otimizacaoAutomatica = useRef(false);
+  useEffect(() => {
+    if (!user || !isAdmin || isLoadingProperties || otimizacaoAutomatica.current) return;
+    otimizacaoAutomatica.current = true;
+    void handleMigrateImages({ automatico: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, isAdmin, isLoadingProperties]);
 
   const handleExportBackup = async () => {
     try {
@@ -606,7 +617,7 @@ const AdminDashboard = () => {
               <span className="hidden sm:inline">Importar Backup</span>
               <span className="sm:hidden">Importar</span>
             </Button>
-            <Button variant="outline" className="flex items-center gap-2" onClick={handleMigrateImages} disabled={isMigrating}>
+            <Button variant="outline" className="flex items-center gap-2" onClick={() => handleMigrateImages()} disabled={isMigrating}>
               {isMigrating ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageDown className="w-4 h-4" />}
               <span className="hidden sm:inline">
                 {isMigrating
