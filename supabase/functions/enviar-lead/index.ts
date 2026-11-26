@@ -6,9 +6,10 @@
 //   GOOGLE_SERVICE_ACCOUNT_JSON  = conteúdo do credentials.json da conta de serviço
 //                                  (a mesma que já tem acesso de edição à planilha)
 // A planilha/aba vêm de app_settings['lead_form_config'] (planilhaId, planilhaAba).
-// Comprovantes: armazenamento = "onedrive" (pasta no OneDrive, segredos MS_*) ou
-// "supabase" (bucket privado lead-comprovantes).
+// Comprovantes: armazenamento = "onedrive" (OneDrive da conta conectada em
+// /admin/formulario — ver _shared/onedrive.ts) ou "supabase" (bucket privado).
 import { createClient } from "npm:@supabase/supabase-js@2.86.2";
+import { salvarNoOneDrive } from "../_shared/onedrive.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -77,64 +78,6 @@ async function appendLinha(planilhaId: string, aba: string, linha: string[]) {
     body: JSON.stringify({ values: [linha] }),
   });
   if (!r.ok) throw new Error(`Google Sheets ${r.status}: ${(await r.text()).slice(0, 300)}`);
-}
-
-// ── OneDrive / SharePoint via Microsoft Graph (app-only) ─────────────────────
-// Segredos: MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET (app registrado no
-// Microsoft Entra com permissão de APLICATIVO Files.ReadWrite.All + consentimento).
-async function msToken() {
-  const tenant = Deno.env.get("MS_TENANT_ID"), id = Deno.env.get("MS_CLIENT_ID"), secret = Deno.env.get("MS_CLIENT_SECRET");
-  if (!tenant || !id || !secret) throw new Error("Segredos do OneDrive (MS_TENANT_ID/MS_CLIENT_ID/MS_CLIENT_SECRET) não configurados");
-  const r = await fetch(`https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret, scope: "https://graph.microsoft.com/.default" }),
-  });
-  const j = await r.json();
-  if (!r.ok) throw new Error(`Microsoft auth: ${j.error_description || j.error || r.status}`);
-  return j.access_token as string;
-}
-const caminho = (...partes: string[]) =>
-  partes.join("/").split("/").filter(Boolean).map(encodeURIComponent).join("/");
-
-/** Sobe os arquivos para <pasta>/<AAAA-MM> <Nome> (<id curto>)/ e devolve UM link para a pasta do cliente. */
-async function salvarNoOneDrive(
-  cfg: { onedriveUsuario?: string; onedrivePasta?: string; onedriveLink?: string },
-  nomeCliente: string, id: string, arquivos: { bytes: Uint8Array; nome: string }[],
-): Promise<string> {
-  if (!cfg.onedriveUsuario) throw new Error("Conta do OneDrive não configurada");
-  const token = await msToken();
-  const drive = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(cfg.onedriveUsuario)}/drive`;
-  const H = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const mes = agoraBR().slice(0, 7);
-  const limpo = nomeCliente.replace(/[\\/:*?"<>|#%]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "Cliente";
-  const pastaCliente = caminho(cfg.onedrivePasta || "Comprovantes Simulação", `${mes} ${limpo} (${id.slice(0, 8)})`);
-
-  for (const a of arquivos) {
-    const sessao = await fetch(`${drive}/root:/${pastaCliente}/${encodeURIComponent(a.nome)}:/createUploadSession`, {
-      method: "POST", headers: H, body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }),
-    });
-    const sj = await sessao.json();
-    if (!sessao.ok) throw new Error(`OneDrive sessão ${sessao.status}: ${sj.error?.message || ""}`);
-    const up = await fetch(sj.uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Length": String(a.bytes.length), "Content-Range": `bytes 0-${a.bytes.length - 1}/${a.bytes.length}` },
-      body: a.bytes,
-    });
-    if (!up.ok) throw new Error(`OneDrive upload ${up.status}: ${(await up.text()).slice(0, 200)}`);
-  }
-
-  const pasta = await fetch(`${drive}/root:/${pastaCliente}`, { headers: H });
-  const pj = await pasta.json();
-  if (!pasta.ok) throw new Error(`OneDrive pasta ${pasta.status}: ${pj.error?.message || ""}`);
-  const escopo = cfg.onedriveLink === "anonymous" ? "anonymous" : "organization";
-  const link = await fetch(`${drive}/items/${pj.id}/createLink`, { method: "POST", headers: H, body: JSON.stringify({ type: "view", scope: escopo }) });
-  const lj = await link.json();
-  if (!link.ok) {
-    // sem permissão para criar link compartilhado: usa o endereço da pasta (abre para quem tem acesso)
-    return pj.webUrl as string;
-  }
-  return lj.link.webUrl as string;
 }
 
 // ── Linha no layout do Respondi ──────────────────────────────────────────────
@@ -212,7 +155,7 @@ Deno.serve(async (req) => {
     // Destino: pasta do OneDrive (link da pasta do cliente) ou bucket privado do Supabase (link assinado).
     const links: string[] = [];
     if (arquivos.length && cfg.armazenamento === "onedrive") {
-      links.push(await salvarNoOneDrive(cfg, s(r.nome), id, arquivos));
+      links.push(await salvarNoOneDrive(supabase, cfg, s(r.nome), id, agoraBR().slice(0, 7), arquivos));
     } else {
       for (const a of arquivos) {
         const path = `${id}/${a.nome}`;
