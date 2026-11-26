@@ -1,5 +1,6 @@
 // Logo served from public folder for better LCP
-const caixaAquiLogo = "/caixa-aqui-logo.png";
+// WebP 480 px (~20 KB) — o PNG original tinha 176 KB e era baixado em toda visita.
+const caixaAquiLogo = "/caixa-aqui-logo-480.webp";
 
 interface LogoProps {
   size?: "sm" | "md" | "lg";
