@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import CatalogOrderManager from "@/components/admin/CatalogOrderManager";
 import {
@@ -45,6 +45,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { publishAllChanges } from "@/services/publishService";
 import { migrateBase64Images } from "@/services/base64MigrationService";
+import { recompressStorageImages } from "@/services/storageCompressionService";
 
 interface PropertyFromDB {
   id: string;
@@ -204,15 +205,29 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleMigrateImages = async () => {
+  const handleMigrateImages = async (opts: { automatico?: boolean } = {}) => {
     setIsMigrating(true);
     setMigrateProgress({ done: 0, total: 0 });
     const result = await migrateBase64Images((done, total) => setMigrateProgress({ done, total }));
+    // Depois do base64, recomprime as fotos já no armazenamento (mesma URL).
+    setMigrateProgress({ done: 0, total: 0 });
+    const comp = await recompressStorageImages((done, total) => setMigrateProgress({ done, total }));
     setIsMigrating(false);
     setMigrateProgress(null);
+    if (comp.success && comp.comprimidas > 0) {
+      const mb = (b: number) => (b / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+      toast({
+        title: "Fotos comprimidas",
+        description: `${comp.comprimidas} foto(s): ${mb(comp.antesBytes)} MB → ${mb(comp.depoisBytes)} MB${comp.falhas ? ` (${comp.falhas} falha(s))` : ""}.`,
+      });
+    } else if (!comp.success) {
+      toast({ title: "Erro ao comprimir fotos", description: comp.error || "Falha ao recomprimir.", variant: "destructive" });
+    }
     if (result.success) {
       if (result.imagesConverted === 0) {
-        toast({ title: "Tudo certo", description: "Nenhuma imagem antiga (base64) encontrada — já está tudo otimizado." });
+        if (!comp.comprimidas && !opts.automatico) {
+          toast({ title: "Tudo certo", description: "As imagens já estão otimizadas." });
+        }
       } else {
         toast({
           title: "Imagens otimizadas",
@@ -230,6 +245,17 @@ const AdminDashboard = () => {
       toast({ title: "Erro na otimização", description: result.error || "Falha ao converter imagens.", variant: "destructive" });
     }
   };
+
+  // Otimização AUTOMÁTICA: ao abrir o painel, roda em segundo plano uma vez
+  // por carregamento da página. É idempotente — sem imagens grandes/base64
+  // só faz a listagem e não mostra nada; quando comprime, avisa com um toast.
+  const otimizacaoAutomatica = useRef(false);
+  useEffect(() => {
+    if (!user || !isAdmin || isLoadingProperties || otimizacaoAutomatica.current) return;
+    otimizacaoAutomatica.current = true;
+    void handleMigrateImages({ automatico: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, isAdmin, isLoadingProperties]);
 
   const handleExportBackup = async () => {
     try {
@@ -591,7 +617,7 @@ const AdminDashboard = () => {
               <span className="hidden sm:inline">Importar Backup</span>
               <span className="sm:hidden">Importar</span>
             </Button>
-            <Button variant="outline" className="flex items-center gap-2" onClick={handleMigrateImages} disabled={isMigrating}>
+            <Button variant="outline" className="flex items-center gap-2" onClick={() => handleMigrateImages()} disabled={isMigrating}>
               {isMigrating ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageDown className="w-4 h-4" />}
               <span className="hidden sm:inline">
                 {isMigrating
