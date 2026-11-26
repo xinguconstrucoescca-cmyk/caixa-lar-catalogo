@@ -27,8 +27,7 @@ export interface LeadFormConfig {
   planilhaAba?: string;
   /** Onde salvar os comprovantes de renda. */
   armazenamento?: "onedrive" | "supabase";
-  onedriveUsuario?: string; // e-mail da conta Microsoft 365 dona do OneDrive
-  onedrivePasta?: string;   // pasta dentro do OneDrive
+  onedrivePasta?: string;   // pasta dentro do OneDrive da conta conectada
   onedriveLink?: "organization" | "anonymous"; // quem abre o link da planilha
 }
 
@@ -52,7 +51,6 @@ export const CONFIG_PADRAO: LeadFormConfig = {
   planilhaId: "",
   planilhaAba: "Clientes",
   armazenamento: "supabase",
-  onedriveUsuario: "",
   onedrivePasta: "Comprovantes Simulação",
   onedriveLink: "organization",
 };
@@ -119,6 +117,36 @@ export async function getFotosDoCatalogo(): Promise<{ titulo: string; url: strin
     }
   }
   return out;
+}
+
+export interface StatusOneDrive {
+  configurado: boolean; // segredos MS_* cadastrados no Supabase
+  conectado: boolean;
+  conta: string | null;
+  conectadoEm: string | null;
+  redirectUri: string;  // endereço a cadastrar no app do Microsoft Entra
+}
+
+async function chamarOneDriveAuth<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke("onedrive-auth", { body });
+  if (error) {
+    let msg = error.message;
+    try {
+      const ctx = (error as { context?: Response }).context;
+      const j = ctx ? await ctx.json() : null;
+      if (j?.erro) msg = j.erro;
+    } catch { /* mantém */ }
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+export const getStatusOneDrive = () => chamarOneDriveAuth<StatusOneDrive>({ acao: "status" });
+export const desconectarOneDrive = () => chamarOneDriveAuth<{ ok: boolean }>({ acao: "desconectar" });
+/** Abre a tela de login da Microsoft; ao terminar, volta para /admin/formulario. */
+export async function conectarOneDrive() {
+  const { url } = await chamarOneDriveAuth<{ url: string }>({ acao: "iniciar", voltarPara: window.location.origin });
+  window.location.href = url;
 }
 
 export interface EnvioLead {

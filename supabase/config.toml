@@ -7,3 +7,8 @@ verify_jwt = false
 # enviar-lead recebe o Formulário de Simulação público (/simulacao), sem login.
 [functions.enviar-lead]
 verify_jwt = false
+
+# onedrive-auth recebe o retorno do login da Microsoft (sem JWT); as ações do
+# admin conferem o login dentro da função.
+[functions.onedrive-auth]
+verify_jwt = false

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
   Home, LogOut, Eye, Save, Loader2, Upload, Trash2, Plus, ArrowUp, ArrowDown, ImageIcon, ExternalLink, Copy, Images, RotateCcw,
+  CheckCircle2, Cloud,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   getAdminLeadFormConfig, saveLeadFormConfig, uploadImagemFormulario, getFotosDoCatalogo,
   CONFIG_PADRAO, type LeadFormConfig, type ModeloForm,
+  getStatusOneDrive, conectarOneDrive, desconectarOneDrive, type StatusOneDrive,
 } from "@/services/leadFormService";
 
 const LOGO_PADRAO = "/caixa-aqui-logo-480.webp";
@@ -43,6 +45,8 @@ const AdminFormulario = () => {
   const [enviandoFoto, setEnviandoFoto] = useState<number | "logo" | null>(null);
   const [catalogo, setCatalogo] = useState<{ titulo: string; url: string }[] | null>(null);
   const [escolhendoPara, setEscolhendoPara] = useState<number | null>(null);
+  const [od, setOd] = useState<(StatusOneDrive & { erro?: string }) | null>(null);
+  const [conectandoOd, setConectandoOd] = useState(false);
   const fotoRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
   const alvoFoto = useRef<number>(0);
@@ -64,6 +68,38 @@ const AdminFormulario = () => {
       .catch((e) => toast({ title: "Erro ao carregar", description: e.message, variant: "destructive" }))
       .finally(() => setCarregando(false));
   }, [user, isAdmin, toast]);
+
+  // status da conexão do OneDrive + retorno do login da Microsoft (?onedrive=ok|erro&msg=)
+  const carregarOd = useCallback(() => {
+    getStatusOneDrive()
+      .then((s) => setOd(s))
+      .catch((e) => setOd({ configurado: false, conectado: false, conta: null, conectadoEm: null, redirectUri: "", erro: e.message }));
+  }, []);
+  useEffect(() => {
+    if (!user || !isAdmin) return;
+    carregarOd();
+    const q = new URLSearchParams(window.location.search);
+    const r = q.get("onedrive");
+    if (r) {
+      const msg = q.get("msg") || "";
+      toast(r === "ok"
+        ? { title: "OneDrive conectado", description: msg ? `Conta: ${msg}` : undefined }
+        : { title: "Não foi possível conectar o OneDrive", description: msg, variant: "destructive" });
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [user, isAdmin, carregarOd, toast]);
+
+  const conectar = async () => {
+    if (alterado && !confirm("Há alterações não salvas no formulário. Conectar agora vai sair da página e perdê-las. Continuar?")) return;
+    setConectandoOd(true);
+    try { setAlterado(false); await conectarOneDrive(); }
+    catch (e) { toast({ title: "OneDrive", description: (e as Error).message, variant: "destructive" }); setConectandoOd(false); }
+  };
+  const desconectar = async () => {
+    if (!confirm("Desconectar o OneDrive? Novos comprovantes não poderão ser salvos lá até conectar de novo.")) return;
+    try { await desconectarOneDrive(); carregarOd(); toast({ title: "OneDrive desconectado" }); }
+    catch (e) { toast({ title: "OneDrive", description: (e as Error).message, variant: "destructive" }); }
+  };
 
   // avisa ao sair da página com alterações não salvas
   useEffect(() => {
@@ -92,8 +128,8 @@ const AdminFormulario = () => {
     if (nomes.some((n) => !n)) return toast({ title: "Modelo sem nome", description: "Preencha o nome de todos os modelos.", variant: "destructive" });
     if (new Set(nomes).size !== nomes.length) return toast({ title: "Nomes repetidos", description: "Cada modelo precisa de um nome diferente.", variant: "destructive" });
     if (!cfg.planilhaId?.trim()) return toast({ title: "Planilha", description: "Informe o ID da planilha de destino.", variant: "destructive" });
-    if (cfg.armazenamento === "onedrive" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.onedriveUsuario || "")) {
-      return toast({ title: "OneDrive", description: "Informe o e-mail da conta do OneDrive.", variant: "destructive" });
+    if (cfg.armazenamento === "onedrive" && !od?.conectado) {
+      return toast({ title: "OneDrive", description: "Conecte uma conta do OneDrive antes de salvar com essa opção.", variant: "destructive" });
     }
     setSalvando(true);
     try {
@@ -318,9 +354,38 @@ const AdminFormulario = () => {
                 </div>
                 {cfg.armazenamento === "onedrive" && (
                   <>
-                    <div>
-                      <Label>Conta do OneDrive (e-mail Microsoft 365)</Label>
-                      <Input value={cfg.onedriveUsuario || ""} onChange={(e) => set("onedriveUsuario", e.target.value.trim())} placeholder="nome@suaempresa.com.br" />
+                    <div className="border rounded-lg p-3 space-y-2">
+                      {!od ? (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Verificando conexão…</div>
+                      ) : od.erro ? (
+                        <p className="text-sm text-destructive">{od.erro}</p>
+                      ) : od.conectado ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-sm">
+                            <CheckCircle2 className="w-5 h-5 text-green-600" />
+                            <span>Conectado como <strong>{od.conta}</strong></span>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button type="button" variant="outline" size="sm" onClick={conectar} disabled={conectandoOd}>Trocar conta</Button>
+                            <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={desconectar}>Desconectar</Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm text-muted-foreground">
+                            {od.configurado ? "Nenhuma conta conectada." : "Falta cadastrar os segredos MS_CLIENT_ID, MS_CLIENT_SECRET e MS_TENANT_ID no Supabase."}
+                          </span>
+                          <Button type="button" size="sm" onClick={conectar} disabled={!od.configurado || conectandoOd}>
+                            {conectandoOd ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Cloud className="w-4 h-4 mr-1" />}
+                            Conectar OneDrive
+                          </Button>
+                        </div>
+                      )}
+                      {od && !od.erro && !od.conectado && (
+                        <p className="text-xs text-muted-foreground">
+                          Endereço de retorno para cadastrar no aplicativo do Microsoft Entra: <code className="break-all">{od.redirectUri}</code>
+                        </p>
+                      )}
                     </div>
                     <div>
                       <Label>Pasta no OneDrive</Label>
@@ -339,8 +404,8 @@ const AdminFormulario = () => {
                       </div>
                     </div>
                     <p className="text-xs text-muted-foreground border-l-2 pl-2">
-                      Requer um aplicativo no Microsoft Entra (Azure) com permissão <strong>Files.ReadWrite.All</strong> e os segredos
-                      MS_TENANT_ID, MS_CLIENT_ID e MS_CLIENT_SECRET cadastrados no Supabase. Funciona com OneDrive de empresa (Microsoft 365).
+                      Usa o aplicativo Microsoft próprio do catálogo (permissões delegadas Files.ReadWrite, offline_access e User.Read).
+                      O sistema só acessa o OneDrive da conta conectada.
                     </p>
                   </>
                 )}
