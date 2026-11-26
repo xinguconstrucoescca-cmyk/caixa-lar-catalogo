@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "13.0.5"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -38,6 +38,54 @@ export type Database = {
           published_value?: string | null
           updated_at?: string
           value?: string
+        }
+        Relationships: []
+      }
+      blocked_ips: {
+        Row: {
+          blocked_at: string | null
+          id: string
+          ip: string
+          reason: string | null
+        }
+        Insert: {
+          blocked_at?: string | null
+          id?: string
+          ip: string
+          reason?: string | null
+        }
+        Update: {
+          blocked_at?: string | null
+          id?: string
+          ip?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
+      faq_items: {
+        Row: {
+          active: boolean
+          answer: string
+          created_at: string | null
+          id: string
+          position: number
+          question: string
+        }
+        Insert: {
+          active?: boolean
+          answer: string
+          created_at?: string | null
+          id?: string
+          position?: number
+          question: string
+        }
+        Update: {
+          active?: boolean
+          answer?: string
+          created_at?: string | null
+          id?: string
+          position?: number
+          question?: string
         }
         Relationships: []
       }
@@ -72,12 +120,16 @@ export type Database = {
         Row: {
           bathrooms: number
           bedrooms: number
+          card_image_urls: string[] | null
           created_at: string
+          display_order: number | null
           floor_area: number
           floor_plan_image: string | null
           full_description: string
           gallery_images: string[] | null
           id: string
+          installment_enabled: boolean
+          installment_value: string | null
           location: string
           main_image: string | null
           parking_spots: number
@@ -93,12 +145,16 @@ export type Database = {
         Insert: {
           bathrooms?: number
           bedrooms?: number
+          card_image_urls?: string[] | null
           created_at?: string
+          display_order?: number | null
           floor_area?: number
           floor_plan_image?: string | null
           full_description?: string
           gallery_images?: string[] | null
           id?: string
+          installment_enabled?: boolean
+          installment_value?: string | null
           location?: string
           main_image?: string | null
           parking_spots?: number
@@ -114,12 +170,16 @@ export type Database = {
         Update: {
           bathrooms?: number
           bedrooms?: number
+          card_image_urls?: string[] | null
           created_at?: string
+          display_order?: number | null
           floor_area?: number
           floor_plan_image?: string | null
           full_description?: string
           gallery_images?: string[] | null
           id?: string
+          installment_enabled?: boolean
+          installment_value?: string | null
           location?: string
           main_image?: string | null
           parking_spots?: number
@@ -152,17 +212,134 @@ export type Database = {
         }
         Relationships: []
       }
+      visitor_logs: {
+        Row: {
+          city: string | null
+          country: string | null
+          device_type: string | null
+          duration_seconds: number | null
+          id: string
+          ip: string
+          is_proxy: boolean | null
+          isp: string | null
+          language: string | null
+          latitude: number | null
+          longitude: number | null
+          path: string | null
+          referrer: string | null
+          region: string | null
+          timezone: string | null
+          user_agent: string | null
+          visited_at: string | null
+          zip_code: string | null
+        }
+        Insert: {
+          city?: string | null
+          country?: string | null
+          device_type?: string | null
+          duration_seconds?: number | null
+          id?: string
+          ip: string
+          is_proxy?: boolean | null
+          isp?: string | null
+          language?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          path?: string | null
+          referrer?: string | null
+          region?: string | null
+          timezone?: string | null
+          user_agent?: string | null
+          visited_at?: string | null
+          zip_code?: string | null
+        }
+        Update: {
+          city?: string | null
+          country?: string | null
+          device_type?: string | null
+          duration_seconds?: number | null
+          id?: string
+          ip?: string
+          is_proxy?: boolean | null
+          isp?: string | null
+          language?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          path?: string | null
+          referrer?: string | null
+          region?: string | null
+          timezone?: string | null
+          user_agent?: string | null
+          visited_at?: string | null
+          zip_code?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      get_catalog_properties: {
+        Args: never
+        Returns: {
+          bathrooms: number
+          bedrooms: number
+          card_images: string[]
+          floor_area: number
+          id: string
+          installment_enabled: boolean
+          installment_value: string
+          location: string
+          parking_spots: number
+          price: string
+          short_description: string
+          status: string
+          title: string
+        }[]
+      }
+      get_property_visitor_durations: {
+        Args: { p_limit?: number; p_property_id: string }
+        Returns: {
+          city: string
+          ip: string
+          last_seen: string
+          region: string
+          total_seconds: number
+          views: number
+        }[]
+      }
+      get_top_properties: {
+        Args: { p_limit?: number }
+        Returns: {
+          avg_seconds: number
+          path: string
+          property_id: string
+          title: string
+          total_seconds: number
+          total_views: number
+          unique_visitors: number
+        }[]
+      }
+      get_top_visitor_ips: {
+        Args: { p_limit?: number }
+        Returns: {
+          ip: string
+          last_seen: string
+          total: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      publish_all_changes: { Args: never; Returns: undefined }
+      record_visit_duration: {
+        Args: { p_id: string; p_seconds: number }
+        Returns: undefined
       }
     }
     Enums: {

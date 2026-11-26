@@ -77,7 +77,7 @@ const PropertyFormDialog = ({
         status: property.status,
         mainImage: property.mainImage,
         galleryImages: property.galleryImages,
-        cardImageUrls: (property as any).cardImageUrls || [],
+        cardImageUrls: property.cardImageUrls || [],
         floorPlanImage: property.floorPlanImage || "",
         useGlobalSimulation: !property.simulationButtonLabel && !property.simulationButtonUrl,
         simulationButtonLabel: property.simulationButtonLabel || "",

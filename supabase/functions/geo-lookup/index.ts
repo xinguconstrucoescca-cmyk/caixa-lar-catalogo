@@ -7,7 +7,7 @@
 //
 // A chave deve ser configurada como secret do projeto:
 //   supabase secrets set IP2LOCATION_KEY=sua_chave
-// (Se não estiver definida, usa a chave já presente no repositório como padrão.)
+// (Sem a secret a função responde 503 — o front-end usa os provedores reserva.)
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,8 +15,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const IP2LOCATION_KEY =
-  Deno.env.get("IP2LOCATION_KEY") ?? "B5A9596795A683DB604F07A297060D6D";
+// Sem chave padrão no código: a anterior ficou exposta no repositório.
+const IP2LOCATION_KEY = Deno.env.get("IP2LOCATION_KEY") ?? "";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -42,6 +42,9 @@ Deno.serve(async (req: Request) => {
     }
     if (!ip) {
       return json({ error: "missing ip" }, 400);
+    }
+    if (!IP2LOCATION_KEY) {
+      return json({ error: "IP2LOCATION_KEY não configurada" }, 503);
     }
 
     const url =

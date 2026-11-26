@@ -153,7 +153,12 @@ async function fetchVisitorInfo(): Promise<VisitorInfo> {
   // Step 2: enrich with geo — ip2location (proxy) first, then CORS fallbacks
   let geo: Partial<VisitorInfo> = {};
   if (ip !== "unknown") {
-    geo = await enrichWithIp2Location(ip);
+    // A Edge Function geo-lookup (ip2location) não está publicada no projeto:
+    // chamá-la a cada visita só gerava uma requisição com erro. Só é usada
+    // quando VITE_GEO_LOOKUP_ENABLED=true (depois de publicar a função).
+    if (import.meta.env.VITE_GEO_LOOKUP_ENABLED === "true") {
+      geo = await enrichWithIp2Location(ip);
+    }
     if (!geo.city && !geo.country) {
       geo = await enrichWithIpApiCo(ip);
     }

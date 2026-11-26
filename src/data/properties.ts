@@ -11,6 +11,8 @@ export interface Property {
   priceRange?: string;
   mainImage: string;
   galleryImages: string[];
+  /** Até 3 fotos exibidas no card do catálogo (coluna card_image_urls). */
+  cardImageUrls?: string[];
   floorPlanImage?: string;
   status: "active" | "inactive";
   simulationButtonLabel?: string;
