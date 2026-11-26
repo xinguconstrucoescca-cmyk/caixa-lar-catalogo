@@ -228,6 +228,12 @@ const AdminProfile = () => {
             >
               Configurações
             </Link>
+            <Link
+              to="/admin/formulario"
+              className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground border-b-2 border-transparent"
+            >
+              Formulário
+            </Link>
             <button className="px-4 py-3 text-sm font-medium border-b-2 border-primary text-primary">
               Minha Conta
             </button>

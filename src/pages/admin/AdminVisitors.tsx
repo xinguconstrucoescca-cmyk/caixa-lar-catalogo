@@ -219,6 +219,7 @@ const AdminVisitors = () => {
             {[
               { to: "/admin", label: "Imóveis" },
               { to: "/admin/settings", label: "Configurações" },
+              { to: "/admin/formulario", label: "Formulário" },
               { to: "/admin/profile", label: "Minha Conta" },
             ].map(({ to, label }) => (
               <Link key={to} to={to} className="px-4 py-3 text-sm font-medium text-muted-foreground hover:text-foreground border-b-2 border-transparent">
