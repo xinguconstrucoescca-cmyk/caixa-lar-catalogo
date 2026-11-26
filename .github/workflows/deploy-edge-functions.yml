@@ -1,6 +1,6 @@
 name: Deploy Supabase Edge Functions
 
-# Publica a Edge Function geo-lookup automaticamente quando ela muda.
+# Publica as Edge Functions (geo-lookup, enviar-lead) automaticamente quando mudam.
 on:
   push:
     branches:
@@ -36,10 +36,38 @@ jobs:
           supabase secrets set IP2LOCATION_KEY="$IP2LOCATION_KEY" \
             --project-ref "$SUPABASE_PROJECT_REF"
 
+      - name: Set GOOGLE_SERVICE_ACCOUNT_JSON (se configurado)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        if: ${{ env.GOOGLE_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          supabase secrets set GOOGLE_SERVICE_ACCOUNT_JSON="$GOOGLE_SERVICE_ACCOUNT_JSON" \
+            --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Set segredos do OneDrive (se configurados)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          MS_TENANT_ID: ${{ secrets.MS_TENANT_ID }}
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+          MS_CLIENT_SECRET: ${{ secrets.MS_CLIENT_SECRET }}
+        if: ${{ env.MS_CLIENT_SECRET != '' }}
+        run: |
+          supabase secrets set MS_TENANT_ID="$MS_TENANT_ID" MS_CLIENT_ID="$MS_CLIENT_ID" MS_CLIENT_SECRET="$MS_CLIENT_SECRET" \
+            --project-ref "$SUPABASE_PROJECT_REF"
+
       - name: Deploy geo-lookup
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           supabase functions deploy geo-lookup \
+            --project-ref "$SUPABASE_PROJECT_REF" \
+            --no-verify-jwt
+
+      - name: Deploy enviar-lead
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy enviar-lead \
             --project-ref "$SUPABASE_PROJECT_REF" \
             --no-verify-jwt

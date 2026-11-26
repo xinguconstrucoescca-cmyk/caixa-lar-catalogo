@@ -17,6 +17,9 @@ const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 const AdminProfile = lazy(() => import("./pages/admin/AdminProfile"));
 const AdminVisitors = lazy(() => import("./pages/admin/AdminVisitors"));
 const ResetPassword = lazy(() => import("./pages/admin/ResetPassword"));
+const AdminFormulario = lazy(() => import("./pages/admin/AdminFormulario"));
+// Formulário de Simulação: página cheia, fora do layout público
+const Simulacao = lazy(() => import("./pages/Simulacao"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,7 +53,10 @@ const App = () => (
                 <Route path="/imovel/:id" element={<PropertyDetails />} />
               </Route>
 
+              <Route path="/simulacao" element={<Simulacao />} />
+
               {/* Admin Routes - Lazy loaded */}
+              <Route path="/admin/formulario" element={<AdminFormulario />} />
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin/reset-password" element={<ResetPassword />} />
               <Route path="/admin" element={<AdminDashboard />} />
