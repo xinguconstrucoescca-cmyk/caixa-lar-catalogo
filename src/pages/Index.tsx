@@ -118,7 +118,7 @@ const Index = () => {
             Entre em contato conosco e descubra as melhores condições de financiamento pela CAIXA.
           </p>
           <a
-            href="https://form.respondi.app/EkZfiMBp"
+            href="/simulacao"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-block btn-caixa-accent text-sm md:text-base"
