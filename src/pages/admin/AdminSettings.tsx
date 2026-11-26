@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { simulationConfig } from "@/data/properties";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { compressImageFile } from "@/lib/compressImage";
 import { supabase } from "@/integrations/supabase/client";
 import { clearBuilderLogoCache } from "@/services/builderLogoService";
 import { publishAllChanges } from "@/services/publishService";
@@ -97,10 +98,16 @@ const AdminSettings = () => {
     setIsUploadingHero(true);
     try {
       const newUrls: string[] = [];
-      for (const file of files) {
+      for (const original of files) {
+        // Banner em tela cheia: até 2560 px, WebP.
+        const file = await compressImageFile(original, { maxSize: 2560 });
         const ext = file.name.split(".").pop();
         const fileName = `hero-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error } = await supabase.storage.from("hero-banners").upload(fileName, file, { upsert: false });
+        const { error } = await supabase.storage.from("hero-banners").upload(fileName, file, {
+          upsert: false,
+          cacheControl: "31536000",
+          contentType: file.type || undefined,
+        });
         if (error) throw error;
         const { data: { publicUrl } } = supabase.storage.from("hero-banners").getPublicUrl(fileName);
         newUrls.push(publicUrl);

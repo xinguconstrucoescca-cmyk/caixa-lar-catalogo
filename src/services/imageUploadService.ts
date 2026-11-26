@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { compressImageFile, PERFIL_PLANTA } from "@/lib/compressImage";
 
 const BUCKET_NAME = "property-images";
 
@@ -23,13 +24,18 @@ export async function uploadImage(
   folder: "main" | "gallery" | "floorplan"
 ): Promise<string | null> {
   try {
-    const fileName = generateFileName(file.name, folder);
+    // Comprime antes de enviar (WebP, até 1920 px; plantas até 2560 px):
+    // fotos de 5–7 MB viram ~200–400 KB e o tráfego do site cai ~90%.
+    const otimizado = await compressImageFile(file, folder === "floorplan" ? PERFIL_PLANTA : {});
+    const fileName = generateFileName(otimizado.name, folder);
     const filePath = `${folder}/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
       .from(BUCKET_NAME)
-      .upload(filePath, file, {
-        cacheControl: "3600",
+      .upload(filePath, otimizado, {
+        // Nome único por upload: pode ficar em cache por 1 ano.
+        cacheControl: "31536000",
+        contentType: otimizado.type || undefined,
         upsert: false,
       });
 

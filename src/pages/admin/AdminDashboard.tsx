@@ -45,6 +45,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { publishAllChanges } from "@/services/publishService";
 import { migrateBase64Images } from "@/services/base64MigrationService";
+import { recompressStorageImages } from "@/services/storageCompressionService";
 
 interface PropertyFromDB {
   id: string;
@@ -208,11 +209,25 @@ const AdminDashboard = () => {
     setIsMigrating(true);
     setMigrateProgress({ done: 0, total: 0 });
     const result = await migrateBase64Images((done, total) => setMigrateProgress({ done, total }));
+    // Depois do base64, recomprime as fotos já no armazenamento (mesma URL).
+    setMigrateProgress({ done: 0, total: 0 });
+    const comp = await recompressStorageImages((done, total) => setMigrateProgress({ done, total }));
     setIsMigrating(false);
     setMigrateProgress(null);
+    if (comp.success && comp.comprimidas > 0) {
+      const mb = (b: number) => (b / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+      toast({
+        title: "Fotos comprimidas",
+        description: `${comp.comprimidas} foto(s): ${mb(comp.antesBytes)} MB → ${mb(comp.depoisBytes)} MB${comp.falhas ? ` (${comp.falhas} falha(s))` : ""}.`,
+      });
+    } else if (!comp.success) {
+      toast({ title: "Erro ao comprimir fotos", description: comp.error || "Falha ao recomprimir.", variant: "destructive" });
+    }
     if (result.success) {
       if (result.imagesConverted === 0) {
-        toast({ title: "Tudo certo", description: "Nenhuma imagem antiga (base64) encontrada — já está tudo otimizado." });
+        if (!comp.comprimidas) {
+          toast({ title: "Tudo certo", description: "As imagens já estão otimizadas." });
+        }
       } else {
         toast({
           title: "Imagens otimizadas",
