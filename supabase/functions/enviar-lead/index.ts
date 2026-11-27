@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
     let noOneDrive = false;
     if (arquivos.length && cfg.armazenamento === "onedrive") {
       try {
-        links.push(await salvarNoOneDrive(supabase, cfg, s(r.nome), id, agoraBR().slice(0, 7), arquivos));
+        links.push(...await salvarNoOneDrive(supabase, cfg, s(r.nome), arquivos));
         noOneDrive = true;
       } catch (e) {
         // Não perde a resposta do cliente: se o OneDrive falhar, guarda no Supabase.

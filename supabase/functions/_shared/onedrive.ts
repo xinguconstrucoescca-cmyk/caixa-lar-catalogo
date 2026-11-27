@@ -149,26 +149,34 @@ export async function accessToken(db: SupabaseClient): Promise<string> {
 const caminho = (...partes: string[]) =>
   partes.join("/").split("/").filter(Boolean).map(encodeURIComponent).join("/");
 
+/** Nome de arquivo seguro para o OneDrive (sem \ / : * ? " < > | # %). */
+const nomeSeguro = (t: string) =>
+  t.replace(/[\\/:*?"<>|#%]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+|\.+$/g, "").slice(0, 80) || "Cliente";
+
 /**
- * Sobe os arquivos para <pasta>/<AAAA-MM> <Nome> (<id curto>)/ no OneDrive da conta
- * conectada e devolve UM link para a pasta do cliente.
+ * Sobe os arquivos direto em <pasta> (ex.: "Comprovantes Simulação"), com o nome de quem
+ * preencheu: "Maria Silva.pdf"; vários arquivos viram "Maria Silva - 1.pdf", "Maria Silva - 2.jpg".
+ * Nome repetido não sobrescreve (o OneDrive acrescenta " 1", " 2"...). Devolve um link por arquivo.
  */
 export async function salvarNoOneDrive(
   db: SupabaseClient,
   cfg: { onedrivePasta?: string; onedriveLink?: string },
   nomeCliente: string,
-  id: string,
-  mes: string,
   arquivos: { bytes: Uint8Array; nome: string }[],
-): Promise<string> {
+): Promise<string[]> {
   const token = await accessToken(db);
   const drive = "https://graph.microsoft.com/v1.0/me/drive";
   const H = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const limpo = nomeCliente.replace(/[\\/:*?"<>|#%]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "Cliente";
-  const pastaCliente = caminho(cfg.onedrivePasta || "Comprovantes Simulação", `${mes} ${limpo} (${id.slice(0, 8)})`);
+  const pasta = caminho(cfg.onedrivePasta || "Comprovantes Simulação");
+  const base = nomeSeguro(nomeCliente);
+  const escopo = cfg.onedriveLink === "anonymous" ? "anonymous" : "organization";
+  const links: string[] = [];
 
-  for (const a of arquivos) {
-    const s = await fetch(`${drive}/root:/${pastaCliente}/${encodeURIComponent(a.nome)}:/createUploadSession`, {
+  for (let i = 0; i < arquivos.length; i++) {
+    const a = arquivos[i];
+    const ext = a.nome.includes(".") ? a.nome.slice(a.nome.lastIndexOf(".")) : "";
+    const nome = arquivos.length > 1 ? `${base} - ${i + 1}${ext}` : `${base}${ext}`;
+    const s = await fetch(`${drive}/root:/${pasta}/${encodeURIComponent(nome)}:/createUploadSession`, {
       method: "POST", headers: H, body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }),
     });
     const sj: any = await s.json();
@@ -178,15 +186,12 @@ export async function salvarNoOneDrive(
       headers: { "Content-Length": String(a.bytes.length), "Content-Range": `bytes 0-${a.bytes.length - 1}/${a.bytes.length}` },
       body: a.bytes,
     });
-    if (!up.ok) throw new Error(`OneDrive upload ${up.status}: ${(await up.text()).slice(0, 200)}`);
+    const item: any = await up.json().catch(() => ({}));
+    if (!up.ok || !item.id) throw new Error(`OneDrive upload ${up.status}: ${item.error?.message || ""}`);
+    const l = await fetch(`${drive}/items/${item.id}/createLink`, { method: "POST", headers: H, body: JSON.stringify({ type: "view", scope: escopo }) });
+    const lj: any = await l.json();
+    // Se a empresa bloquear esse tipo de link, usa o endereço do arquivo (abre para quem tem acesso).
+    links.push(l.ok ? lj.link.webUrl : item.webUrl);
   }
-
-  const p = await fetch(`${drive}/root:/${pastaCliente}`, { headers: H });
-  const pj: any = await p.json();
-  if (!p.ok) throw new Error(`OneDrive pasta ${p.status}: ${pj.error?.message || ""}`);
-  const escopo = cfg.onedriveLink === "anonymous" ? "anonymous" : "organization";
-  const l = await fetch(`${drive}/items/${pj.id}/createLink`, { method: "POST", headers: H, body: JSON.stringify({ type: "view", scope: escopo }) });
-  const lj: any = await l.json();
-  // Se a empresa bloquear esse tipo de link, usa o endereço da pasta (abre para quem tem acesso).
-  return l.ok ? lj.link.webUrl : pj.webUrl;
+  return links;
 }
