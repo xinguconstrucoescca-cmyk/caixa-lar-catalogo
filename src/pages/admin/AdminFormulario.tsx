@@ -321,9 +321,9 @@ const AdminFormulario = () => {
 
               <Secao titulo="Aparência">
                 <div className="flex flex-wrap items-center gap-4">
-                  <div className="w-40 h-20 border rounded-md flex items-center justify-center bg-white">
+                  <div className="w-60 h-28 border rounded-md flex items-center justify-center bg-white">
                     {enviandoFoto === "logo" ? <Loader2 className="w-5 h-5 animate-spin" /> :
-                      <img src={cfg.logoUrl || LOGO_PADRAO} alt="Logo" className="max-h-16 max-w-[9rem] object-contain" />}
+                      <img src={cfg.logoUrl || LOGO_PADRAO} alt="Logo" className="max-h-24 max-w-[13.5rem] object-contain" />}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" size="sm" onClick={() => logoRef.current?.click()} disabled={enviandoFoto !== null}>
