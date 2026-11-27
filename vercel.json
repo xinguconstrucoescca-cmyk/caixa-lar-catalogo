@@ -1,5 +1,7 @@
 {
   "rewrites": [
+    { "source": "/simulacao", "destination": "/simulacao.html" },
+    { "source": "/simulacao/", "destination": "/simulacao.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
