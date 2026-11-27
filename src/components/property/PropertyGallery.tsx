@@ -124,18 +124,21 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
 
           {/* Dot indicators */}
           {images.length > 1 && images.length <= 10 && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+            <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex">
               {images.map((_, i) => (
+                // Área de toque maior (p-2) que o pontinho visível, para acertar com o dedo.
                 <button
                   key={i}
                   onClick={() => goTo(i, i > currentIndex ? "next" : "prev")}
                   aria-label={`Ir para imagem ${i + 1}`}
-                  className={`rounded-full transition-all duration-300 ${
-                    i === currentIndex
-                      ? "w-5 h-2 bg-white"
-                      : "w-2 h-2 bg-white/50 hover:bg-white/80"
-                  }`}
-                />
+                  className="p-2 -mx-[1px] flex items-center justify-center"
+                >
+                  <span
+                    className={`block rounded-full transition-all duration-300 ${
+                      i === currentIndex ? "w-5 h-2 bg-white" : "w-2 h-2 bg-white/50 hover:bg-white/80"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           )}

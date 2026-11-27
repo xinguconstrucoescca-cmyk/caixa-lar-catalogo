@@ -499,7 +499,7 @@ const AdminVisitors = () => {
 
       {/* Usuários por modelo (tempo de permanência) */}
       <Dialog open={!!selectedProp} onOpenChange={(o) => { if (!o) { setSelectedProp(null); setPropVisitors([]); } }}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Building2 className="w-5 h-5 text-primary" />

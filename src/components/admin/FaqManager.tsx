@@ -153,7 +153,7 @@ const FaqManager = () => {
                 {!item.active && <Badge variant="secondary" className="text-[10px]">Oculta</Badge>}
                 <Button
                   variant="ghost" size="icon"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                  className="h-9 w-9 sm:h-7 sm:w-7 text-muted-foreground hover:text-foreground"
                   title={item.active ? "Ocultar" : "Mostrar"}
                   onClick={() => handleToggleActive(item)}
                 >
@@ -161,7 +161,7 @@ const FaqManager = () => {
                 </Button>
                 <Button
                   variant="ghost" size="icon"
-                  className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                  className="h-9 w-9 sm:h-7 sm:w-7 text-muted-foreground hover:text-foreground"
                   onClick={() => startEdit(item)}
                 >
                   <Pencil className="w-3.5 h-3.5" />

@@ -9,6 +9,9 @@ import { getLeadFormConfig, enviarLead, CONFIG_PADRAO, type LeadFormConfig } fro
 import "./simulacao.css";
 
 const LOGO_PADRAO = "/caixa-aqui-logo-480.webp";
+/** Após o envio, volta para a página principal do catálogo (www.ccacaixa.eco.br). */
+const PAGINA_INICIAL = "/";
+const SEGUNDOS_PARA_VOLTAR = 5;
 const LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const CONSTRUTORA = "Imóvel Construtora (menor parcela)";
 const USADO = "Imóvel Usado (precisa ter escritura)";
@@ -275,6 +278,15 @@ export default function Simulacao() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [atualId]);
 
+  // Depois do "Obrigado", volta sozinho para a página principal do catálogo.
+  const [contagem, setContagem] = useState(SEGUNDOS_PARA_VOLTAR);
+  useEffect(() => {
+    if (envio !== "ok") return;
+    if (contagem <= 0) { window.location.href = PAGINA_INICIAL; return; }
+    const t = setTimeout(() => setContagem((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [envio, contagem]);
+
   /* ── arquivos ── */
   const addArquivos = (lista: FileList | null) => {
     if (!lista) return;
@@ -337,6 +349,12 @@ export default function Simulacao() {
             {envio === "ok" && (<>
               <h1 className="sf-pergunta"><span><Md texto={atual.titulo} /></span></h1>
               <p className="sf-desc"><Md texto={atual.desc} /></p>
+              <p className="sf-desc" style={{ marginBottom: 12 }}>
+                Voltando para o catálogo em {Math.max(contagem, 0)} segundo{contagem === 1 ? "" : "s"}…
+              </p>
+              <div className="sf-acoes" style={{ justifyContent: "center" }}>
+                <a className="sf-btn" href={PAGINA_INICIAL} style={{ textDecoration: "none" }}>Ir para o catálogo agora</a>
+              </div>
             </>)}
             {envio === "erro" && (<>
               <h1 className="sf-pergunta"><span>Não conseguimos enviar 😕</span></h1>
