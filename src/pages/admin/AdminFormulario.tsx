@@ -262,11 +262,11 @@ const AdminFormulario = () => {
                 <div className="grid sm:grid-cols-2 gap-4">
                   {cfg.modelos.map((m, i) => (
                     <div key={i} className="border rounded-lg p-3 space-y-2">
-                      <div className="aspect-[4/3] rounded-md overflow-hidden bg-muted flex items-center justify-center relative">
+                      <div className="aspect-square rounded-md overflow-hidden bg-white border flex items-center justify-center relative">
                         {enviandoFoto === i ? (
                           <Loader2 className="w-6 h-6 animate-spin text-primary" />
                         ) : m.imagemUrl ? (
-                          <img src={m.imagemUrl} alt={m.nome} className="w-full h-full object-cover" />
+                          <img src={m.imagemUrl} alt={m.nome} className="w-full h-full object-contain bg-white" />
                         ) : (
                           <ImageIcon className="w-8 h-8 text-muted-foreground" />
                         )}

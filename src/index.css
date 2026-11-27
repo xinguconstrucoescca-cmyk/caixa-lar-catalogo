@@ -230,6 +230,13 @@
       display: none;
     }
   }
+
+  /* No celular, o botão fixo cobria o rodapé: abre espaço embaixo da página. */
+  @media (max-width: 1023px) {
+    body:has(.floating-cta) footer {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
 }
 
 @layer utilities {
