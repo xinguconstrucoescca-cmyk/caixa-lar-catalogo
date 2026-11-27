@@ -1,7 +1,59 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import fs from "fs";
 import { componentTagger } from "lovable-tagger";
+
+/**
+ * Prévia do link /simulacao no WhatsApp (e Facebook, Telegram...).
+ * Esses apps não executam o site: leem só as meta tags do HTML. Como é uma SPA, todas
+ * as rotas recebiam o index.html com a prévia do catálogo. Aqui geramos dist/simulacao.html
+ * (o mesmo app) com título, descrição e imagem próprios; o vercel.json manda /simulacao
+ * para esse arquivo.
+ */
+function previaSimulacao(): Plugin {
+  const SITE = "https://www.ccacaixa.eco.br";
+  const titulo = "Simulação Habitacional | CAIXA AQUI";
+  const descricao = "Simule seu financiamento habitacional CAIXA em poucos minutos. Rápido, gratuito e com atendimento pelo WhatsApp.";
+  const imagem = `${SITE}/og-simulacao.jpg`;
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return {
+    name: "previa-simulacao",
+    apply: "build",
+    closeBundle() {
+      const dist = path.resolve(__dirname, "dist");
+      const origem = path.join(dist, "index.html");
+      if (!fs.existsSync(origem)) return;
+      let html = fs.readFileSync(origem, "utf8");
+      const meta = (attr: "name" | "property", chave: string, valor: string) => {
+        const re = new RegExp(`<meta\\s+${attr}="${chave.replace(/[:.]/g, "\\$&")}"[^>]*>`, "i");
+        const tag = `<meta ${attr}="${chave}" content="${esc(valor)}">`;
+        html = re.test(html) ? html.replace(re, tag) : html.replace("</head>", `  ${tag}\n</head>`);
+      };
+      html = html.replace(/<title>[^<]*<\/title>/i, `<title>${esc(titulo)}</title>`);
+      meta("name", "description", descricao);
+      meta("property", "og:type", "website");
+      meta("property", "og:site_name", "CAIXA AQUI - Correspondente");
+      meta("property", "og:locale", "pt_BR");
+      meta("property", "og:url", `${SITE}/simulacao`);
+      meta("property", "og:title", titulo);
+      meta("property", "og:description", descricao);
+      meta("property", "og:image", imagem);
+      meta("property", "og:image:secure_url", imagem);
+      meta("property", "og:image:type", "image/jpeg");
+      meta("property", "og:image:width", "1200");
+      meta("property", "og:image:height", "630");
+      meta("property", "og:image:alt", "CAIXA aqui - Simulação Habitacional");
+      meta("name", "twitter:card", "summary_large_image");
+      meta("name", "twitter:title", titulo);
+      meta("name", "twitter:description", descricao);
+      meta("name", "twitter:image", imagem);
+      // O banner da página inicial não aparece na simulação: não precisa pré-carregar.
+      html = html.replace(/\s*<link rel="preload" as="image" href="\/hero-banner-optimized\.webp"[^>]*>/i, "");
+      fs.writeFileSync(path.join(dist, "simulacao.html"), html);
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -9,7 +61,7 @@ export default defineConfig(({ mode }) => ({
     host: "::",
     port: 8080,
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [react(), mode === "development" && componentTagger(), previaSimulacao()].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
