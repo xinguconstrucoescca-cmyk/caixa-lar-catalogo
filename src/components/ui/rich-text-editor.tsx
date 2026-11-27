@@ -1,7 +1,6 @@
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
-import TextAlign from "@tiptap/extension-text-align";
+import { TextAlign } from "@tiptap/extension-text-align";
 import { useEffect } from "react";
 import {
   Bold,
@@ -29,6 +28,10 @@ export function RichTextEditor({
   className,
 }: RichTextEditorProps) {
   const editor = useEditor({
+    // Tiptap 3: re-renderiza a cada alteração para a barra de ferramentas
+    // mostrar os botões ativos (negrito, lista...) como no Tiptap 2.
+    shouldRerenderOnTransaction: true,
+    immediatelyRender: true,
     extensions: [
       StarterKit.configure({
         bulletList: {
@@ -39,8 +42,10 @@ export function RichTextEditor({
           keepMarks: true,
           keepAttributes: false,
         },
+        // Tiptap 3: o StarterKit já inclui Sublinhado e Link; o Link fica
+        // desligado para não mudar o comportamento do editor.
+        link: false,
       }),
-      Underline,
       TextAlign.configure({
         types: ["heading", "paragraph"],
       }),
