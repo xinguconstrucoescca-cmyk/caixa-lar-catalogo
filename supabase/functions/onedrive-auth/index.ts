@@ -4,12 +4,15 @@
 //    status      → { configurado, conectado, conta, conectadoEm, redirectUri }
 //    iniciar     → { url } da tela de login da Microsoft
 //    desconectar → apaga a conexão
+//    diagnostico → formato dos segredos (sem valores) + teste do segredo com a Microsoft
 //  GET ?code&state  → retorno da Microsoft; grava a conexão e volta para /admin/formulario
 //
 // verify_jwt = false porque o retorno da Microsoft chega sem JWT; o POST confere o
 // admin manualmente.
 import { createClient } from "npm:@supabase/supabase-js@2.86.2";
-import { concluirLogin, oneDriveConfigurado, redirectUri, urlDeLogin } from "../_shared/onedrive.ts";
+import {
+  concluirLogin, diagnosticoSegredos, oneDriveConfigurado, redirectUri, testarSegredo, urlDeLogin,
+} from "../_shared/onedrive.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -82,6 +85,11 @@ Deno.serve(async (req) => {
       conectadoEm: c?.conectado_em ?? null,
       redirectUri: redirectUri(),
     });
+  }
+
+  // Diagnóstico: formato dos segredos (sem expor valores) + teste real com a Microsoft.
+  if (acao === "diagnostico") {
+    return json(200, { ...diagnosticoSegredos(), teste: await testarSegredo(), redirectUri: redirectUri() });
   }
 
   if (acao === "iniciar") {
