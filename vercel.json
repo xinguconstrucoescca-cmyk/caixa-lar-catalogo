@@ -1,7 +1,16 @@
 {
+  "redirects": [
+    { "source": "/simula%C3%A7%C3%A3o", "destination": "/simulacao", "permanent": false },
+    { "source": "/simula%C3%A7%C3%A3o/", "destination": "/simulacao", "permanent": false },
+    { "source": "/simula%C3%A7ao", "destination": "/simulacao", "permanent": false },
+    { "source": "/simulac%C3%A3o", "destination": "/simulacao", "permanent": false },
+    { "source": "/Simula%C3%A7%C3%A3o", "destination": "/simulacao", "permanent": false },
+    { "source": "/simulação", "destination": "/simulacao", "permanent": false },
+    { "source": "/Simulação", "destination": "/simulacao", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/simulacao", "destination": "/simulacao.html" },
-    { "source": "/simulacao/", "destination": "/simulacao.html" },
+    { "source": "/:p([Ss][Ii][Mm][Uu][Ll][Aa][Cc][Aa][Oo])", "destination": "/simulacao.html" },
+    { "source": "/:p([Ss][Ii][Mm][Uu][Ll][Aa][Cc][Aa][Oo])/", "destination": "/simulacao.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
