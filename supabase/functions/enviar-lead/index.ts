@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
       arquivos.push({ bytes, tipo: a.tipo, nome: `comprovante-${i + 1}.${ext}` });
     }
 
-    // Destino: pasta do OneDrive (link da pasta do cliente) ou bucket privado do Supabase (link assinado).
+    // Destino: pasta do OneDrive (um link por arquivo) ou bucket privado do Supabase (link assinado).
     const links: string[] = [];
     let noOneDrive = false;
     if (arquivos.length && cfg.armazenamento === "onedrive") {
