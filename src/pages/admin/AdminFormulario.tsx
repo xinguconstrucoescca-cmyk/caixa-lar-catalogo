@@ -361,7 +361,7 @@ const AdminFormulario = () => {
               <Secao titulo="Comprovantes de renda" desc="Onde guardar os arquivos enviados no formulário. Na planilha vai um link para os comprovantes de cada cliente.">
                 <div className="grid sm:grid-cols-2 gap-2">
                   {([
-                    ["onedrive", "OneDrive (pasta da empresa)", "Não usa o armazenamento do Supabase. Cada cliente ganha uma subpasta."],
+                    ["onedrive", "OneDrive (pasta da empresa)", "Não usa o armazenamento do Supabase. Cada arquivo é salvo com o nome do cliente."],
                     ["supabase", "Supabase (privado)", "Funciona sem configurar nada extra."],
                   ] as const).map(([v, t, d]) => (
                     <button key={v} type="button" onClick={() => set("armazenamento", v)}
@@ -448,7 +448,7 @@ const AdminFormulario = () => {
                     <div>
                       <Label>Pasta no OneDrive</Label>
                       <Input value={cfg.onedrivePasta || ""} onChange={(e) => set("onedrivePasta", e.target.value)} placeholder="Comprovantes Simulação" />
-                      <p className="text-xs text-muted-foreground mt-1">Será criada se não existir. Ex.: Comprovantes Simulação/2026-11 Maria Silva (a1b2c3d4)</p>
+                      <p className="text-xs text-muted-foreground mt-1">Será criada se não existir. Os arquivos ficam todos nela, com o nome do cliente — ex.: Comprovantes Simulação/Maria Silva.pdf (vários arquivos: Maria Silva - 1.pdf, Maria Silva - 2.jpg)</p>
                     </div>
                     <div>
                       <Label>Quem pode abrir o link da planilha</Label>
