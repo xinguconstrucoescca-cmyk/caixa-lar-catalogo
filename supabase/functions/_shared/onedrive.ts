@@ -17,6 +17,66 @@ export const tenant = () => env("MS_TENANT_ID") || "organizations";
 export const redirectUri = () => `${env("SUPABASE_URL")}/functions/v1/onedrive-auth`;
 export const oneDriveConfigurado = () => !!(env("MS_CLIENT_ID") && env("MS_CLIENT_SECRET"));
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Diagnóstico dos segredos SEM expor o valor: só formato e tamanho. Ajuda a achar o
+ * AADSTS7000215 (segredo inválido) — o caso mais comum é colar o "ID do segredo"
+ * (formato GUID) no lugar do "Valor" (~40 caracteres, costuma ter "~").
+ */
+export function diagnosticoSegredos() {
+  const raw = Deno.env.get("MS_CLIENT_SECRET") ?? "";
+  const sec = raw.trim();
+  const cid = env("MS_CLIENT_ID") ?? "";
+  const ten = env("MS_TENANT_ID") ?? "";
+  return {
+    clientId: cid || null, // o ID do app não é segredo; ajuda a conferir se é o app certo
+    clientIdValido: GUID.test(cid),
+    tenantPreenchido: !!ten,
+    tenantValido: !ten || GUID.test(ten) || /^[\w.-]+\.[a-z]{2,}$/i.test(ten),
+    segredoPreenchido: !!sec,
+    segredoTamanho: sec.length,
+    segredoPareceId: GUID.test(sec),
+    segredoTemEspacos: raw !== sec || /\s/.test(sec),
+    segredoTemAspas: /^["']|["']$/.test(sec),
+  };
+}
+
+/**
+ * Pergunta à Microsoft se ID do app + segredo + locatário são aceitos (fluxo
+ * client_credentials, sem login e sem acessar arquivos). Não grava nada.
+ */
+export async function testarSegredo(): Promise<{ aceito: boolean; erro?: string }> {
+  if (!oneDriveConfigurado()) return { aceito: false, erro: "Segredos não cadastrados" };
+  const t = env("MS_TENANT_ID");
+  if (!t) return { aceito: false, erro: "Cadastre MS_TENANT_ID (ID do diretório/locatário) para testar" };
+  try {
+    const r = await fetch(`https://login.microsoftonline.com/${t}/oauth2/v2.0/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: env("MS_CLIENT_ID")!,
+        client_secret: env("MS_CLIENT_SECRET")!,
+        scope: "https://graph.microsoft.com/.default",
+      }),
+    });
+    if (r.ok) return { aceito: true };
+    const j = await r.json().catch(() => ({}));
+    const cod = String(j.error_description || j.error || r.status).match(/AADSTS\d+/)?.[0];
+    const explica: Record<string, string> = {
+      AADSTS7000215: "Segredo inválido: o valor cadastrado não é o “Valor” de um segredo deste app",
+      AADSTS7000222: "Segredo vencido: crie um novo segredo no app",
+      AADSTS700016: "ID do app (MS_CLIENT_ID) não encontrado neste locatário",
+      AADSTS90002: "Locatário (MS_TENANT_ID) não encontrado",
+      AADSTS900023: "Locatário (MS_TENANT_ID) em formato inválido",
+    };
+    return { aceito: false, erro: (cod && explica[cod]) ? `${explica[cod]} (${cod})` : String(j.error_description || j.error || r.status).split("\r\n")[0] };
+  } catch (e) {
+    return { aceito: false, erro: (e as Error).message };
+  }
+}
+
 export function urlDeLogin(state: string) {
   const p = new URLSearchParams({
     client_id: env("MS_CLIENT_ID") ?? "",

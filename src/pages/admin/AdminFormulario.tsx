@@ -16,6 +16,7 @@ import {
   getAdminLeadFormConfig, saveLeadFormConfig, uploadImagemFormulario, getFotosDoCatalogo,
   CONFIG_PADRAO, type LeadFormConfig, type ModeloForm,
   getStatusOneDrive, conectarOneDrive, desconectarOneDrive, type StatusOneDrive,
+  getDiagnosticoOneDrive, type DiagnosticoOneDrive,
 } from "@/services/leadFormService";
 
 const LOGO_PADRAO = "/caixa-aqui-logo-480.webp";
@@ -47,6 +48,9 @@ const AdminFormulario = () => {
   const [escolhendoPara, setEscolhendoPara] = useState<number | null>(null);
   const [od, setOd] = useState<(StatusOneDrive & { erro?: string }) | null>(null);
   const [conectandoOd, setConectandoOd] = useState(false);
+  const [retornoOd, setRetornoOd] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [diag, setDiag] = useState<DiagnosticoOneDrive | { falha: string } | "carregando" | null>(null);
+  const voltouDoLogin = useRef(false);
   const fotoRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
   const alvoFoto = useRef<number>(0);
@@ -75,6 +79,10 @@ const AdminFormulario = () => {
       .then((s) => setOd(s))
       .catch((e) => setOd({ configurado: false, conectado: false, conta: null, conectadoEm: null, redirectUri: "", erro: e.message }));
   }, []);
+  const rodarDiagnostico = useCallback(() => {
+    setDiag("carregando");
+    getDiagnosticoOneDrive().then(setDiag).catch((e) => setDiag({ falha: (e as Error).message }));
+  }, []);
   useEffect(() => {
     if (!user || !isAdmin) return;
     carregarOd();
@@ -82,12 +90,23 @@ const AdminFormulario = () => {
     const r = q.get("onedrive");
     if (r) {
       const msg = q.get("msg") || "";
-      toast(r === "ok"
-        ? { title: "OneDrive conectado", description: msg ? `Conta: ${msg}` : undefined }
-        : { title: "Não foi possível conectar o OneDrive", description: msg, variant: "destructive" });
+      // Voltou do login da Microsoft: mostra o quadro do OneDrive e deixa o resultado fixo na tela.
+      voltouDoLogin.current = true;
+      setRetornoOd(r === "ok" ? { ok: true, msg } : { ok: false, msg });
+      if (r === "ok") toast({ title: "OneDrive conectado", description: msg ? `Conta: ${msg}` : undefined });
+      else rodarDiagnostico();
       window.history.replaceState(null, "", window.location.pathname);
     }
-  }, [user, isAdmin, carregarOd, toast]);
+  }, [user, isAdmin, carregarOd, rodarDiagnostico, toast]);
+
+  // Depois que a configuração carrega, se voltou do login, já marca a opção OneDrive.
+  useEffect(() => {
+    if (!carregando && voltouDoLogin.current) {
+      voltouDoLogin.current = false;
+      if (cfg.armazenamento !== "onedrive") set("armazenamento", "onedrive");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carregando]);
 
   const conectar = async () => {
     if (alterado && !confirm("Há alterações não salvas no formulário. Conectar agora vai sair da página e perdê-las. Continuar?")) return;
@@ -381,10 +400,49 @@ const AdminFormulario = () => {
                           </Button>
                         </div>
                       )}
+                      {retornoOd && !retornoOd.ok && !od?.conectado && (
+                        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                          <p className="font-medium text-destructive">A Microsoft recusou a conexão</p>
+                          <p className="text-destructive/90 break-words">{retornoOd.msg}</p>
+                        </div>
+                      )}
+                      {retornoOd?.ok && od?.conectado && (
+                        <p className="text-sm text-green-700">Conexão feita. Clique em <strong>Salvar formulário</strong> para passar a usar o OneDrive.</p>
+                      )}
                       {od && !od.erro && !od.conectado && (
-                        <p className="text-xs text-muted-foreground">
-                          Endereço de retorno para cadastrar no aplicativo do Microsoft Entra: <code className="break-all">{od.redirectUri}</code>
-                        </p>
+                        <>
+                          <p className="text-xs text-muted-foreground">
+                            Endereço de retorno para cadastrar no aplicativo do Microsoft Entra: <code className="break-all">{od.redirectUri}</code>
+                          </p>
+                          {od.configurado && (
+                            <Button type="button" variant="outline" size="sm" onClick={rodarDiagnostico} disabled={diag === "carregando"}>
+                              {diag === "carregando" ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : null}
+                              Testar segredos
+                            </Button>
+                          )}
+                        </>
+                      )}
+                      {diag && diag !== "carregando" && !od?.conectado && (
+                        "falha" in diag ? (
+                          <p className="text-sm text-destructive">{diag.falha}</p>
+                        ) : (
+                          <ul className="text-sm space-y-1">
+                            {[
+                              [diag.teste.aceito, diag.teste.aceito ? "A Microsoft aceitou o app e o segredo" : `Teste com a Microsoft: ${diag.teste.erro}`],
+                              [diag.clientIdValido, `MS_CLIENT_ID ${diag.clientIdValido ? `ok (${diag.clientId})` : "vazio ou em formato errado"}`],
+                              [diag.tenantPreenchido && diag.tenantValido, diag.tenantPreenchido ? (diag.tenantValido ? "MS_TENANT_ID ok" : "MS_TENANT_ID em formato errado") : "MS_TENANT_ID vazio"],
+                              [diag.segredoPreenchido && !diag.segredoPareceId, !diag.segredoPreenchido ? "MS_CLIENT_SECRET vazio"
+                                : diag.segredoPareceId ? "MS_CLIENT_SECRET parece ser o “ID do segredo” — cole a coluna “Valor”"
+                                : `MS_CLIENT_SECRET com ${diag.segredoTamanho} caracteres${diag.segredoTamanho < 30 ? " (curto demais: o Valor costuma ter ~40)" : ""}`],
+                              [!diag.segredoTemEspacos && !diag.segredoTemAspas, diag.segredoTemEspacos ? "MS_CLIENT_SECRET tem espaços ou quebras de linha — cole de novo sem eles"
+                                : diag.segredoTemAspas ? "MS_CLIENT_SECRET tem aspas — cole sem as aspas" : "Sem espaços ou aspas sobrando"],
+                            ].map(([ok, texto], i) => (
+                              <li key={i} className={`flex gap-2 ${ok ? "text-green-700" : "text-destructive"}`}>
+                                <span>{ok ? "✓" : "✗"}</span><span className="break-words">{texto as string}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )
                       )}
                     </div>
                     <div>

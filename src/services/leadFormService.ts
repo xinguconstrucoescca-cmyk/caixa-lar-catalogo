@@ -141,6 +141,21 @@ async function chamarOneDriveAuth<T>(body: Record<string, unknown>): Promise<T> 
   return data as T;
 }
 
+export interface DiagnosticoOneDrive {
+  clientId: string | null;
+  clientIdValido: boolean;
+  tenantPreenchido: boolean;
+  tenantValido: boolean;
+  segredoPreenchido: boolean;
+  segredoTamanho: number;
+  segredoPareceId: boolean;
+  segredoTemEspacos: boolean;
+  segredoTemAspas: boolean;
+  teste: { aceito: boolean; erro?: string };
+  redirectUri: string;
+}
+export const getDiagnosticoOneDrive = () => chamarOneDriveAuth<DiagnosticoOneDrive>({ acao: "diagnostico" });
+
 export const getStatusOneDrive = () => chamarOneDriveAuth<StatusOneDrive>({ acao: "status" });
 export const desconectarOneDrive = () => chamarOneDriveAuth<{ ok: boolean }>({ acao: "desconectar" });
 /** Abre a tela de login da Microsoft; ao terminar, volta para /admin/formulario. */
