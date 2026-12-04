@@ -20,6 +20,7 @@ const ResetPassword = lazy(() => import("./pages/admin/ResetPassword"));
 const AdminFormulario = lazy(() => import("./pages/admin/AdminFormulario"));
 // Formulário de Simulação: página cheia, fora do layout público
 const Simulacao = lazy(() => import("./pages/Simulacao"));
+const Privacidade = lazy(() => import("./pages/Privacidade"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -51,6 +52,7 @@ const App = () => (
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<Index />} />
                 <Route path="/imovel/:id" element={<PropertyDetails />} />
+                <Route path="/privacidade" element={<Privacidade />} />
               </Route>
 
               <Route path="/simulacao" element={<Simulacao />} />

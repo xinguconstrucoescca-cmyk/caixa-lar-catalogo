@@ -115,7 +115,7 @@ const Index = () => {
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-lg md:text-2xl font-bold mb-2 md:mb-3">Pronto para realizar seu sonho?</h2>
           <p className="text-sm opacity-80 mb-5 md:mb-6 max-w-lg mx-auto">
-            Entre em contato conosco e descubra as melhores condições de financiamento pela CAIXA.
+            Entre em contato conosco e descubra as melhores condições de financiamento habitacional.
           </p>
           <a
             href="/simulacao"

@@ -19,7 +19,7 @@ import {
   getDiagnosticoOneDrive, type DiagnosticoOneDrive,
 } from "@/services/leadFormService";
 
-const LOGO_PADRAO = "/caixa-aqui-logo-480.webp";
+const LOGO_PADRAO = "/logo-catalogo-480.webp";
 
 const AbaAdmin = ({ to, children, ativa }: { to: string; children: React.ReactNode; ativa?: boolean }) =>
   ativa ? (

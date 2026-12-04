@@ -190,7 +190,7 @@ const PropertyDetails = () => {
             <div className="bg-card rounded-xl p-6 shadow-sm sticky top-24">
               <h3 className="font-bold text-lg mb-4">Interessado?</h3>
               <p className="text-sm text-muted-foreground mb-6">
-                Simule o financiamento deste imóvel e descubra as melhores condições com a CAIXA.
+                Simule o financiamento deste imóvel e descubra as melhores condições de financiamento habitacional.
               </p>
               {buttonUrl ? (
                 <a
