@@ -1,1 +1,8 @@
-/*    /index.html   200
+# Cloudflare Pages. Endereços com acento da página de simulação → /simulacao
+/simula%C3%A7%C3%A3o   /simulacao   302
+/simula%C3%A7%C3%A3o/  /simulacao   302
+/simula%C3%A7ao        /simulacao   302
+/simulac%C3%A3o        /simulacao   302
+/Simula%C3%A7%C3%A3o   /simulacao   302
+/Simulacao             /simulacao   302
+/SIMULACAO             /simulacao   302

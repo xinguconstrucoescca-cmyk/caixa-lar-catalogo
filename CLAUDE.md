@@ -1,7 +1,9 @@
 # Caixa Lar Catálogo — Instruções do Projeto
 
 Site público de catálogo de imóveis (ccacaixa.eco.br): React 18 + Vite + Supabase
-(projeto `txsxjxtrtceaijpsoony`, plano Free), deploy automático na Vercel.
+(projeto `txsxjxtrtceaijpsoony`, plano Free), deploy automático no **Cloudflare Pages**
+(build `npm run build`, saída `dist`; rotas em `public/_redirects`, cabeçalhos em
+`public/_headers`). O `vercel.json` ficou só como referência da hospedagem anterior.
 
 ## Fluxo de deploy (AUTOMÁTICO — não perguntar)
 
@@ -12,11 +14,13 @@ sem pedir confirmação.**
 1. Commitar e dar push no branch de trabalho (`claude/*`).
 2. Rodar `npm run build` localmente e garantir que passa.
 3. Abrir o PR para `main` (via GitHub MCP).
-4. **Esperar o check do Vercel ficar `success`** antes de mesclar.
+4. **Esperar o check do Cloudflare Pages ficar `success`** antes de mesclar.
 5. Mesclar o PR (merge commit). O merge dispara o deploy de produção.
 
-- Não usar `sleep` em foreground para aguardar o Vercel; re-checar o status do PR.
-- Se o check do Vercel falhar, NÃO mesclar — diagnosticar e corrigir antes.
+- Não usar `sleep` em foreground para aguardar o deploy; re-checar o status do PR.
+- Se o check do Cloudflare Pages falhar, NÃO mesclar — diagnosticar e corrigir antes.
+- O site NUNCA usa logo/marca da CAIXA como identidade: ele se apresenta como o
+  correspondente (`src/lib/empresa.ts`). A conta anterior foi bloqueada por phishing.
 
 ## Notas
 
