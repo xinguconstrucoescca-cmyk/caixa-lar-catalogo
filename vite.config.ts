@@ -13,8 +13,8 @@ import { componentTagger } from "lovable-tagger";
  */
 function previaSimulacao(): Plugin {
   const SITE = "https://www.ccacaixa.eco.br";
-  const titulo = "Simulação Habitacional | CAIXA AQUI";
-  const descricao = "Simule seu financiamento habitacional CAIXA em poucos minutos. Rápido, gratuito e com atendimento pelo WhatsApp.";
+  const titulo = "Simulação de Financiamento Habitacional | L N Magalhães";
+  const descricao = "Simule seu financiamento habitacional em poucos minutos com a L N Magalhães Negócios Financeiros, Correspondente CAIXA AQUI Autorizado em São Félix do Xingu - PA.";
   const imagem = `${SITE}/og-simulacao.jpg`;
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   return {
@@ -33,7 +33,7 @@ function previaSimulacao(): Plugin {
       html = html.replace(/<title>[^<]*<\/title>/i, `<title>${esc(titulo)}</title>`);
       meta("name", "description", descricao);
       meta("property", "og:type", "website");
-      meta("property", "og:site_name", "CAIXA AQUI - Correspondente");
+      meta("property", "og:site_name", "L N Magalhães Negócios Financeiros");
       meta("property", "og:locale", "pt_BR");
       meta("property", "og:url", `${SITE}/simulacao`);
       meta("property", "og:title", titulo);
@@ -43,7 +43,7 @@ function previaSimulacao(): Plugin {
       meta("property", "og:image:type", "image/jpeg");
       meta("property", "og:image:width", "1200");
       meta("property", "og:image:height", "630");
-      meta("property", "og:image:alt", "CAIXA aqui - Simulação Habitacional");
+      meta("property", "og:image:alt", "L N Magalhães - Simulação de Financiamento Habitacional");
       meta("name", "twitter:card", "summary_large_image");
       meta("name", "twitter:title", titulo);
       meta("name", "twitter:description", descricao);

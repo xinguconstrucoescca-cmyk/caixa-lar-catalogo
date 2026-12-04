@@ -6,9 +6,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getLeadFormConfig, enviarLead, CONFIG_PADRAO, type LeadFormConfig } from "@/services/leadFormService";
+import { AVISO_DADOS, EMPRESA } from "@/lib/empresa";
 import "./simulacao.css";
 
-const LOGO_PADRAO = "/caixa-aqui-logo-480.webp";
+const LOGO_PADRAO = EMPRESA.logo;
 /** Após o envio, volta para a página principal do catálogo (www.ccacaixa.eco.br). */
 const PAGINA_INICIAL = "/";
 const SEGUNDOS_PARA_VOLTAR = 5;
@@ -155,7 +156,7 @@ export default function Simulacao() {
   const travado = useRef(false);
 
   useEffect(() => {
-    document.title = "Simulação Habitacional CAIXA";
+    document.title = `Simulação de Financiamento Habitacional | ${EMPRESA.nome}`;
     if (!document.getElementById("fonte-lato")) {
       const l = document.createElement("link");
       l.id = "fonte-lato";
@@ -316,7 +317,7 @@ export default function Simulacao() {
   }
 
   const estilo = { "--sf-cor": cfg.corPrincipal || "#2979FF" } as CSSProperties;
-  const logo = <header className="sf-topo"><img src={cfg.logoUrl || LOGO_PADRAO} alt="CAIXA aqui" /></header>;
+  const logo = <header className="sf-topo"><img src={cfg.logoUrl || LOGO_PADRAO} alt="Simulação de financiamento habitacional" /></header>;
 
   if (!cfg.aceitandoRespostas) {
     return (
@@ -447,6 +448,13 @@ export default function Simulacao() {
           </div>
         )}
       </section>
+
+      {atual.tipo !== "fim" && (
+        <p className="sf-aviso">
+          🔒 {AVISO_DADOS}{" "}
+          <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
+        </p>
+      )}
 
       {atual.tipo !== "fim" && (
         <div className="sf-nav">

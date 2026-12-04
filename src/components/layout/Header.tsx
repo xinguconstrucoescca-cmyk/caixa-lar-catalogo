@@ -25,10 +25,10 @@ export function Header() {
               Catálogo
             </Link>
             <Link
-              to="/admin/login"
+              to="/simulacao"
               className="text-primary-foreground/80 hover:text-primary-foreground transition-colors font-medium cursor-pointer"
             >
-              Admin
+              Simular financiamento
             </Link>
           </nav>
 
@@ -55,11 +55,11 @@ export function Header() {
                 Catálogo
               </Link>
               <Link
-                to="/admin/login"
+                to="/simulacao"
                 className="text-primary-foreground/80 hover:text-primary-foreground transition-colors font-medium py-3 block cursor-pointer"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                Área Admin
+                Simular financiamento
               </Link>
             </div>
           </nav>

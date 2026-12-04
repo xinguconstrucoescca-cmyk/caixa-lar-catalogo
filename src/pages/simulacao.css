@@ -91,3 +91,8 @@
   .sf-dica { display: none; }
   .sf-modelos { grid-template-columns: 1fr 1fr; }
 }
+
+/* Aviso de privacidade (quem recebe os dados), fixo no rodapé do formulário. */
+.sf-aviso { position: fixed; left: 16px; right: 110px; bottom: 12px; margin: 0; z-index: 4;
+  font-size: 11px; line-height: 1.35; color: var(--sf-texto); opacity: .7; }
+.sf-aviso a { color: inherit; text-decoration: underline; }

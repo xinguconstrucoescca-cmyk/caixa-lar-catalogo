@@ -13,7 +13,7 @@ export interface LeadFormConfig {
   aceitandoRespostas: boolean;
   cidade: string;
   corPrincipal: string;
-  logoUrl: string | null; // null = logo CAIXA Aqui padrão
+  logoUrl: string | null; // null = logo padrão do correspondente
   boasVindasTitulo: string;
   boasVindasTexto: string;
   modeloTexto: string;
@@ -37,7 +37,7 @@ export const CONFIG_PADRAO: LeadFormConfig = {
   corPrincipal: "#2979FF",
   logoUrl: null,
   boasVindasTitulo:
-    "Olá! Seja bem-vindo(a) ao nosso formulário de Simulação **CAIXA**. 😊 Antes de começar, tenha em mãos seus documentos principais (RG, CPF e **comprovante de renda**).",
+    "Olá! Seja bem-vindo(a) ao nosso formulário de **Simulação de Financiamento Habitacional**. 😊 Antes de começar, tenha em mãos seus documentos principais (RG, CPF e **comprovante de renda**).",
   boasVindasTexto:
     "Preencha tudo com atenção para que possamos te oferecer a melhor simulação possível. Caso tenha dúvidas durante o preenchimento, estamos à disposição para ajudar.\n\nVamos lá?",
   modeloTexto:
@@ -46,7 +46,7 @@ export const CONFIG_PADRAO: LeadFormConfig = {
   finalTexto: "Vamos entrar em contato pelo WhatsApp.",
   fechadoTitulo: "Opa, este formulário não está recebendo respostas no momento",
   fechadoTexto:
-    "Você pode tentar novamente mais tarde, ou entrar em contato com o Correspondente da CAIXA mais próximo.",
+    "Você pode tentar novamente mais tarde, ou entrar em contato com o nosso Correspondente em São Félix do Xingu - PA.",
   modelos: ["01", "02", "03", "04", "05", "06"].map((n) => ({ nome: `Modelo ${n}`, descricao: "", imagemUrl: null })),
   planilhaId: "",
   planilhaAba: "Clientes",

@@ -86,7 +86,7 @@ const HeroBanner = () => {
             Catálogo de Imóveis
           </h1>
           <p className="text-xs sm:text-sm md:text-lg opacity-90">
-            Realize o sonho da casa própria com a CAIXA
+            Realize o sonho da casa própria com financiamento habitacional
           </p>
         </div>
       </div>
