@@ -10,7 +10,7 @@ import { AVISO_DADOS, EMPRESA } from "@/lib/empresa";
 import "./simulacao.css";
 
 const LOGO_PADRAO = EMPRESA.logo;
-/** Após o envio, volta para a página principal do catálogo (www.ccacaixa.eco.br). */
+/** Após o envio, volta para a página principal do catálogo (catalagocca.com). */
 const PAGINA_INICIAL = "/";
 const SEGUNDOS_PARA_VOLTAR = 5;
 const LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";

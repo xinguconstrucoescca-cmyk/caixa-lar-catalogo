@@ -41,7 +41,7 @@ export const CONFIG_PADRAO: LeadFormConfig = {
   boasVindasTexto:
     "Preencha tudo com atenção para que possamos te oferecer a melhor simulação possível. Caso tenha dúvidas durante o preenchimento, estamos à disposição para ajudar.\n\nVamos lá?",
   modeloTexto:
-    "Se desejar, poderá acessar nosso catálogo online e ver mais informações sobre cada modelo.\n\n**Catálogo de Imóveis: www.ccacaixa.eco.br**",
+    "Se desejar, poderá acessar nosso catálogo online e ver mais informações sobre cada modelo.\n\n**Catálogo de Imóveis: catalagocca.com**",
   finalTitulo: "Obrigado(a) por Responder! 🎉",
   finalTexto: "Vamos entrar em contato pelo WhatsApp.",
   fechadoTitulo: "Opa, este formulário não está recebendo respostas no momento",

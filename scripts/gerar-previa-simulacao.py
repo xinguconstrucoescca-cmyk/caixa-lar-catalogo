@@ -49,7 +49,7 @@ d.rounded_rectangle((X, 488, X + 300, 546), 29, fill="#F39200")
 txt, f = "Simular agora  →", fonte(negrito, 26)
 tw = d.textlength(txt, font=f)
 d.text((X + (300 - tw) / 2, 499), txt, font=f, fill="white")
-d.text((X + 330, 501), "www.ccacaixa.eco.br", font=fonte(semi, 24), fill=(255, 255, 255, 200))
+d.text((X + 330, 501), "catalagocca.com", font=fonte(semi, 24), fill=(255, 255, 255, 200))
 # faixa laranja embaixo
 d.rectangle((0, H - 14, W, H), fill="#F39200")
 

@@ -22,11 +22,11 @@ const CORS = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const SITE_PADRAO = "https://www.ccacaixa.eco.br";
+const SITE_PADRAO = "https://catalagocca.com";
 // Só volta para endereços do próprio site (ou ambiente local de desenvolvimento).
 const origemPermitida = (o: string) =>
-  /^https:\/\/(www\.)?ccacaixa\.eco\.br$/.test(o) || /^http:\/\/localhost:\d+$/.test(o) ||
-  /^https:\/\/caixa-lar-catalogo[\w-]*\.vercel\.app$/.test(o);
+  /^https:\/\/(www\.)?catalagocca\.com$/.test(o) || /^http:\/\/localhost:\d+$/.test(o) ||
+  /^https:\/\/caixa-lar-catalogo[\w.-]*\.workers\.dev$/.test(o);
 
 const db = () =>
   createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
