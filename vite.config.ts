@@ -8,11 +8,11 @@ import { componentTagger } from "lovable-tagger";
  * Prévia do link /simulacao no WhatsApp (e Facebook, Telegram...).
  * Esses apps não executam o site: leem só as meta tags do HTML. Como é uma SPA, todas
  * as rotas recebiam o index.html com a prévia do catálogo. Aqui geramos dist/simulacao.html
- * (o mesmo app) com título, descrição e imagem próprios; o vercel.json manda /simulacao
- * para esse arquivo.
+ * (o mesmo app) com título, descrição e imagem próprios; o Cloudflare serve /simulacao a partir
+ * desse arquivo (html_handling padrão dos static assets).
  */
 function previaSimulacao(): Plugin {
-  const SITE = "https://www.ccacaixa.eco.br";
+  const SITE = "https://catalagocca.com";
   const titulo = "Simulação de Financiamento Habitacional | L N Magalhães";
   const descricao = "Simule seu financiamento habitacional em poucos minutos com a L N Magalhães Negócios Financeiros, Correspondente CAIXA AQUI Autorizado em São Félix do Xingu - PA.";
   const imagem = `${SITE}/og-simulacao.jpg`;

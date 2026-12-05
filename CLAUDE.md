@@ -1,6 +1,6 @@
 # Caixa Lar Catálogo — Instruções do Projeto
 
-Site público de catálogo de imóveis (ccacaixa.eco.br): React 18 + Vite + Supabase
+Site público de catálogo de imóveis (catalagocca.com; antes ccacaixa.eco.br): React 18 + Vite + Supabase
 (projeto `txsxjxtrtceaijpsoony`, plano Free), deploy automático no **Cloudflare Workers** (Workers Builds;
 site estático configurado em `wrangler.jsonc`: build `npm run build`, saída `dist`,
 rotas em `public/_redirects`, cabeçalhos em `public/_headers`). Instalação com npm
