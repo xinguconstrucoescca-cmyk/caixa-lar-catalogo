@@ -16,7 +16,7 @@ function previaSimulacao(): Plugin {
   const tituloAba = "Simulação de Financiamento Habitacional";
   const titulo = "Simulação de Financiamento Habitacional";
   const descricao = "Simule em poucos minutos, de graça, com atendimento pelo WhatsApp. Correspondente CAIXA AQUI Autorizado em São Félix do Xingu - PA.";
-  const imagem = `${SITE}/og-simulacao.jpg`;
+  const imagem = `${SITE}/og-simulacao-v2.jpg`;
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   return {
     name: "previa-simulacao",
