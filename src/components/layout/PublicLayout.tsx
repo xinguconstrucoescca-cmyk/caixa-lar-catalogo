@@ -18,7 +18,7 @@ export function PublicLayout() {
           <p className="text-xs opacity-75 mt-1">{EMPRESA.selo}</p>
           <p className="text-xs opacity-60 mt-3">
             © {new Date().getFullYear()} {EMPRESA.nome}. Todos os direitos reservados. ·{" "}
-            <Link to="/privacidade" className="underline">
+            <Link to="/privacidade" className="underline inline-block py-2">
               Política de Privacidade
             </Link>
           </p>

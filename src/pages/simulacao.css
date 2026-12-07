@@ -95,4 +95,4 @@
 .sf-aviso { position: fixed; left: 16px; right: 16px; bottom: 12px; margin: 0; z-index: 4; text-align: center;
   font-size: 11px; line-height: 1.35; color: var(--sf-texto); opacity: .7; }
 .sf-aviso-completo { max-width: 720px; margin: 0 auto; }
-.sf-aviso a { color: inherit; text-decoration: underline; }
+.sf-aviso a { color: inherit; text-decoration: underline; display: inline-block; padding: 6px 0; }
