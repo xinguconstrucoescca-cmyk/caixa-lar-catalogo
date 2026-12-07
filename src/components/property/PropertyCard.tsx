@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bed, Bath, Car, Ruler } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { fotoProps } from "@/lib/imagem";
 
 interface PropertyCardProps {
   property: {
@@ -39,13 +40,18 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
   const containerRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isVisibleRef = useRef(false);
+  // Só baixa a próxima foto do rodízio depois que o card aparece na tela.
+  const [jaVisto, setJaVisto] = useState(false);
 
   // Only rotate when card is visible in viewport (saves battery/CPU on mobile)
   useEffect(() => {
     if (images.length <= 1) return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => { isVisibleRef.current = entry.isIntersecting; },
+      ([entry]) => {
+        isVisibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) setJaVisto(true);
+      },
       { threshold: 0.3 }
     );
     if (containerRef.current) observer.observe(containerRef.current);
@@ -76,10 +82,12 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {images.length > 0 ? (
           <>
-            {images.map((src, i) => (
+            {/* Só a foto atual (e a próxima, quando o card já apareceu) ficam na página:
+                antes todas as fotos de todos os cards eram baixadas de uma vez. */}
+            {images.map((src, i) => (i === current || (jaVisto && i === (current + 1) % images.length)) && (
               <img
                 key={src}
-                src={src}
+                {...fotoProps(src, [400, 640, 960], "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw")}
                 alt={`${property.title} - foto ${i + 1}`}
                 className="absolute inset-0 w-full h-full object-cover transition-opacity duration-350"
                 style={{ opacity: i === current ? (visible ? 1 : 0) : 0 }}
@@ -112,7 +120,7 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
         {/* Builder Logo */}
         {builderLogoUrl && (
           <img
-            src={builderLogoUrl}
+            {...fotoProps(builderLogoUrl, [112], "56px", 85)}
             alt="Construtora"
             className="absolute bottom-3 right-3 w-14 h-14 object-contain drop-shadow-lg z-10"
             width={56}

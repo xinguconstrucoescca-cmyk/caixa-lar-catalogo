@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ZoomIn, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { fotoProps, imgUrl, aoFalhar } from "@/lib/imagem";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +25,7 @@ export function FloorPlanViewer({ image, title }: FloorPlanViewerProps) {
         
         <div className="relative">
           <img
-            src={image}
+            {...fotoProps(image, [960, 1600], "(min-width: 1024px) 33vw, 100vw", 85)}
             alt={`Planta baixa - ${title}`}
             className="w-full rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
             loading="lazy"
@@ -58,7 +59,8 @@ export function FloorPlanViewer({ image, title }: FloorPlanViewerProps) {
               <X className="w-6 h-6" />
             </Button>
             <img
-              src={image}
+              src={imgUrl(image, 2560, 90)}
+              onError={aoFalhar(image)}
               alt={`Planta baixa - ${title}`}
               className="max-w-full max-h-[85vh] object-contain"
               decoding="async"

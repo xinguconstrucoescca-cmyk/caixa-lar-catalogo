@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { fotoProps, imgUrl, aoFalhar } from "@/lib/imagem";
 import {
   Dialog,
   DialogContent,
@@ -83,7 +84,7 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
         >
           <img
             key={currentIndex}
-            src={images[currentIndex]}
+            {...fotoProps(images[currentIndex], [640, 960, 1280, 1920], "(min-width: 1024px) 66vw, 100vw")}
             alt={`${title} - Imagem ${currentIndex + 1}`}
             className={`w-full h-full object-cover cursor-pointer transition-all duration-300 ease-out ${slideClass}`}
             width={1280}
@@ -166,7 +167,7 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
                 }`}
               >
                 <img
-                  src={image}
+                  {...fotoProps(image, [160], "80px")}
                   alt={`Miniatura ${index + 1}`}
                   className="w-full h-full object-cover"
                   width={80}
@@ -215,7 +216,8 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
 
             <img
               key={`zoom-${currentIndex}`}
-              src={images[currentIndex]}
+              src={imgUrl(images[currentIndex], 1920, 85)}
+              onError={aoFalhar(images[currentIndex])}
               alt={`${title} - Ampliada`}
               className="max-w-full max-h-[85vh] object-contain transition-opacity duration-200"
               decoding="async"
