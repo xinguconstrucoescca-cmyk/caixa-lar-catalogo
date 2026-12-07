@@ -161,6 +161,19 @@ export default function Simulacao() {
   const arquivoRef = useRef<HTMLInputElement>(null);
   const [arrastando, setArrastando] = useState(false);
   const travado = useRef(false);
+  // Altura do aviso fixo no rodapé: reservada embaixo do conteúdo para nada ficar escondido atrás dele.
+  const [alturaAviso, setAlturaAviso] = useState(0);
+  const avisoObs = useRef<ResizeObserver | null>(null);
+  const refAviso = useCallback((el: HTMLParagraphElement | null) => {
+    avisoObs.current?.disconnect();
+    if (!el) { setAlturaAviso(0); return; }
+    const medir = () => setAlturaAviso(Math.ceil(el.getBoundingClientRect().height));
+    medir();
+    if (typeof ResizeObserver !== "undefined") {
+      avisoObs.current = new ResizeObserver(medir);
+      avisoObs.current.observe(el);
+    }
+  }, []);
 
   useEffect(() => {
     document.title = "Simulação de Financiamento Habitacional";
@@ -187,8 +200,9 @@ export default function Simulacao() {
     [passos, respostas],
   );
 
-  // valor do campo de texto ao entrar em cada pergunta
+  // valor do campo de texto ao entrar em cada pergunta (e volta ao topo da página)
   useEffect(() => {
+    window.scrollTo(0, 0);
     if (atual?.campo) setValorInput(respostas[atual.campo] ?? "");
     setErro("");
     const t = setTimeout(() => {
@@ -348,7 +362,7 @@ export default function Simulacao() {
   const recuo = ePergunta ? " sf-recuo" : "";
 
   return (
-    <div className="sf-root" style={estilo}>
+    <div className="sf-root" style={{ ...estilo, ["--sf-aviso-h" as string]: `${alturaAviso}px` } as CSSProperties}>
       <div className="sf-progresso" style={{ width: `${progresso}%` }} />
       {logo}
       <input ref={honeypot} className="sf-oculto" tabIndex={-1} autoComplete="off" aria-hidden="true" name="site" />
@@ -471,7 +485,7 @@ export default function Simulacao() {
       </section>
 
       {atual.tipo !== "fim" && (
-        <p className={`sf-aviso${podeSerUltima ? " sf-aviso-completo" : ""}`}>
+        <p ref={refAviso} className={`sf-aviso${podeSerUltima ? " sf-aviso-completo" : ""}`}>
           🔒 {podeSerUltima ? AVISO_DADOS : AVISO_DADOS_CURTO}{" "}
           <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
         </p>

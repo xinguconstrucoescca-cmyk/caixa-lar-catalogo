@@ -3,23 +3,25 @@
   --sf-cor: #2979ff;
   --sf-texto: #263238;
   --sf-fundo: #ffffff;
-  position: fixed; inset: 0; overflow: hidden;
+  /* Rolagem normal da página (mais fluida no celular que uma área rolável dentro de um bloco fixo). */
+  position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+  padding-bottom: var(--sf-aviso-h, 0px); /* espaço do aviso fixo no rodapé */
   background: var(--sf-fundo); color: var(--sf-texto);
   font-family: Lato, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
 }
 .sf-root * { box-sizing: border-box; }
 .sf-suave { background: color-mix(in srgb, var(--sf-cor) 8%, transparent); }
 .sf-progresso { position: fixed; top: 0; left: 0; height: 4px; background: var(--sf-cor); transition: width .4s ease; z-index: 5; }
-.sf-topo { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: center; padding: 12px 16px 6px; z-index: 4; background: linear-gradient(var(--sf-fundo) 75%, transparent); }
+.sf-topo { position: sticky; top: 0; display: flex; justify-content: center; padding: 12px 16px 6px; z-index: 4; background: var(--sf-fundo); }
 /* Logo 50% maior (antes: 58px × 170px). */
 .sf-topo img { max-height: 87px; max-width: 255px; object-fit: contain; }
 
-.sf-tela { position: absolute; inset: 0; display: flex; justify-content: center; padding: 125px 16px 90px; overflow-y: auto; }
+.sf-tela { flex: 1; display: flex; justify-content: center; align-items: center; padding: 28px 16px 32px; }
 .sf-entra-baixo { animation: sf-sobe .45s cubic-bezier(.2,.7,.2,1); }
 .sf-entra-cima { animation: sf-desce .45s cubic-bezier(.2,.7,.2,1); }
 @keyframes sf-sobe { from { transform: translateY(60px); opacity: 0; } }
 @keyframes sf-desce { from { transform: translateY(-60px); opacity: 0; } }
-.sf-conteudo { width: 100%; max-width: 640px; margin: auto 0; }
+.sf-conteudo { width: 100%; max-width: 640px; }
 
 .sf-pergunta { display: flex; gap: 10px; font-size: 24px; line-height: 1.35; margin: 0 0 10px; font-weight: 400; }
 .sf-num { color: var(--sf-cor); font-size: 15px; white-space: nowrap; padding-top: 7px; }
@@ -92,7 +94,10 @@
 }
 
 /* Aviso de privacidade (quem recebe os dados), fixo no rodapé do formulário. */
-.sf-aviso { position: fixed; left: 16px; right: 16px; bottom: 12px; margin: 0; z-index: 4; text-align: center;
-  font-size: 11px; line-height: 1.35; color: var(--sf-texto); opacity: .7; }
-.sf-aviso-completo { max-width: 720px; margin: 0 auto; }
+/* Fixo no pé da tela, com fundo próprio: o conteúdo rola por baixo sem ficar sobreposto. */
+/* Fixo no pé da tela (o body tem overflow-x, então "sticky" não funcionaria). */
+.sf-aviso { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; margin: 0; padding: 6px 16px calc(6px + env(safe-area-inset-bottom));
+  text-align: center; font-size: 11px; line-height: 1.35; color: color-mix(in srgb, var(--sf-texto) 75%, transparent);
+  background: var(--sf-fundo); border-top: 1px solid rgba(0,0,0,.08); }
+.sf-aviso-completo { padding-left: max(16px, calc(50% - 360px)); padding-right: max(16px, calc(50% - 360px)); }
 .sf-aviso a { color: inherit; text-decoration: underline; display: inline-block; padding: 6px 0; }
