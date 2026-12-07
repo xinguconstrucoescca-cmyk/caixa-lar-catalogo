@@ -243,7 +243,7 @@ const AdminLogin = () => {
           )}
 
           <div className="mt-4 text-center">
-            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link to="/" className="inline-block py-2 text-sm text-muted-foreground hover:text-foreground">
               ← Voltar ao site
             </Link>
           </div>

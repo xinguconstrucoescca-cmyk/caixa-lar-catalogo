@@ -159,11 +159,13 @@ async function fetchVisitorInfo(): Promise<VisitorInfo> {
     if (import.meta.env.VITE_GEO_LOOKUP_ENABLED === "true") {
       geo = await enrichWithIp2Location(ip);
     }
-    if (!geo.city && !geo.country) {
-      geo = await enrichWithIpApiCo(ip);
-    }
+    // geojs primeiro: sem limite de consultas e já traz latitude/longitude.
+    // O ipapi.co (plano grátis) responde 429 com frequência; fica só de reserva.
     if (!geo.city && !geo.country) {
       geo = await enrichWithGeoJs(ip);
+    }
+    if (!geo.city && !geo.country) {
+      geo = await enrichWithIpApiCo(ip);
     }
   }
 
