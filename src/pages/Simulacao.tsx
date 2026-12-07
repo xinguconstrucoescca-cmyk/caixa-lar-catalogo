@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { getLeadFormConfig, enviarLead, CONFIG_PADRAO, type LeadFormConfig } from "@/services/leadFormService";
 import { AVISO_DADOS, AVISO_DADOS_CURTO, EMPRESA } from "@/lib/empresa";
 import "./simulacao.css";
+import { aoFalhar, fotoProps, imgUrl } from "@/lib/imagem";
 
 const LOGO_PADRAO = EMPRESA.logo;
 /** Após o envio, volta para a página principal do catálogo (catalagocca.com). */
@@ -338,7 +339,7 @@ export default function Simulacao() {
   }
 
   const estilo = { "--sf-cor": cfg.corPrincipal || "#2979FF" } as CSSProperties;
-  const logo = <header className="sf-topo"><img src={cfg.logoUrl || LOGO_PADRAO} alt="Simulação de financiamento habitacional" /></header>;
+  const logo = <header className="sf-topo"><img src={cfg.logoUrl ? imgUrl(cfg.logoUrl, 480, 85) : LOGO_PADRAO} onError={cfg.logoUrl ? aoFalhar(cfg.logoUrl) : undefined} alt="Simulação de financiamento habitacional" /></header>;
 
   if (!cfg.aceitandoRespostas) {
     return (
@@ -411,7 +412,7 @@ export default function Simulacao() {
               <div className={"sf-modelos" + recuo}>
                 {cfg.modelos.map((m, i) => (
                   <button key={m.nome + i} type="button" className={`sf-opcao sf-modelo${valorSel === m.nome ? " sf-sel" : ""}`} onClick={() => escolher(m.nome)}>
-                    <span className="sf-foto">{m.imagemUrl ? <img src={m.imagemUrl} alt={m.nome} loading="lazy" /> : "🏠"}</span>
+                    <span className="sf-foto">{m.imagemUrl ? <img {...fotoProps(m.imagemUrl, [400], "(min-width: 640px) 300px, 50vw")} alt={m.nome} loading="lazy" /> : "🏠"}</span>
                     <span className="sf-rodape"><span className="sf-letra">{LETRAS[i]}</span><span>{m.nome}</span></span>
                     {m.descricao && <span className="sf-info">{m.descricao}</span>}
                   </button>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { fotoProps } from "@/lib/imagem";
 
 const FALLBACK = "/hero-banner-optimized.webp";
 const INTERVAL_MS = 4000;
@@ -70,7 +71,7 @@ const HeroBanner = () => {
   return (
     <section className="relative h-52 sm:h-64 md:h-80 overflow-hidden bg-primary">
       <img
-        src={images[current]}
+        {...fotoProps(images[current], [640, 1280, 1920], "100vw")}
         alt="Banner principal"
         className="w-full h-full object-cover transition-opacity duration-400"
         style={{ opacity: visible ? 1 : 0 }}

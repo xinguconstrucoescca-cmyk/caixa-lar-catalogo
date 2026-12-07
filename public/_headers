@@ -9,3 +9,15 @@
 /admin/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
+
+# Arquivos do build têm o "hash" no nome (mudam de nome a cada versão): cache de 1 ano.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Imagens fixas do site (logo, banner padrão, prévias): 1 dia no navegador, 1 semana no Cloudflare.
+/*.webp
+  Cache-Control: public, max-age=86400, s-maxage=604800
+/*.jpg
+  Cache-Control: public, max-age=86400, s-maxage=604800
+/*.png
+  Cache-Control: public, max-age=86400, s-maxage=604800

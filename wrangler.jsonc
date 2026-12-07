@@ -1,14 +1,24 @@
 {
-  // Cloudflare Workers (site estático). O build gera ./dist; o Worker só serve
-  // esses arquivos. _redirects e _headers (em public/) são aplicados pelo
-  // Cloudflare; rotas do React caem no index.html (single-page-application).
+  // Cloudflare Workers. O build gera ./dist e os arquivos são servidos direto de lá
+  // (_redirects e _headers em public/; rotas do React caem no index.html).
+  // Só as rotas de "run_worker_first" passam antes pelo worker/index.ts:
+  // fotos (/img/*), prévia de cada modelo (/imovel/*) e /sitemap.xml.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "caixa-lar-catalogo",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/img/*", "/imovel/*", "/sitemap.xml"]
   },
+  // Chave PÚBLICA do Supabase (a mesma que já vai no JavaScript do site).
+  "vars": {
+    "SUPABASE_URL": "https://txsxjxtrtceaijpsoony.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_qbPoAf7cNQgHqAzQm0rhhw_b3eAo5RK"
+  },
+  "observability": { "enabled": true },
   // Necessário para o "npx wrangler preview" que o Workers Builds roda nos PRs.
   "previews": {}
 }
