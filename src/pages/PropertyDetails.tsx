@@ -45,6 +45,19 @@ const PropertyDetails = () => {
     };
   }, [id]);
 
+  const { data: property, isLoading: isLoadingProperty } = useQuery({
+    queryKey: ["published-property", id],
+    queryFn: () => (id ? getPublishedPropertyById(id) : Promise.resolve(null)),
+    enabled: !!id,
+  });
+
+  const { data: simulationConfig = { label: "Simular Financiamento", url: "" } } = useQuery({
+    queryKey: ["published-simulation-config"],
+    queryFn: getPublishedSimulationConfig,
+    staleTime: 30 * 60 * 1000,
+  });
+
+  // Depois dos hooks: retornar antes deles quebra a página (React exige a mesma ordem).
   if (blocked) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -58,18 +71,6 @@ const PropertyDetails = () => {
       </div>
     );
   }
-
-  const { data: property, isLoading: isLoadingProperty } = useQuery({
-    queryKey: ["published-property", id],
-    queryFn: () => (id ? getPublishedPropertyById(id) : Promise.resolve(null)),
-    enabled: !!id,
-  });
-
-  const { data: simulationConfig = { label: "Simular Financiamento", url: "" } } = useQuery({
-    queryKey: ["published-simulation-config"],
-    queryFn: getPublishedSimulationConfig,
-    staleTime: 30 * 60 * 1000,
-  });
 
   if (isLoadingProperty) {
     return (

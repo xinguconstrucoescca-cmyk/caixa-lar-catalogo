@@ -32,20 +32,6 @@ const Index = () => {
     isIpBlocked().then(setBlocked);
   }, []);
 
-  if (blocked) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center p-8 max-w-sm">
-          <div className="text-5xl mb-4">🚫</div>
-          <h1 className="text-xl font-bold mb-2">Acesso Restrito</h1>
-          <p className="text-muted-foreground text-sm">
-            Seu acesso a este site foi bloqueado. Entre em contato com o administrador.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   const { data: properties = [], isLoading, isError } = useQuery({
     queryKey: ["published-properties"],
     queryFn: getPublishedProperties,
@@ -60,6 +46,21 @@ const Index = () => {
     queryFn: getBuilderLogoUrl,
     staleTime: 30 * 60 * 1000,
   });
+
+  // Depois dos hooks: retornar antes deles quebra a página (React exige a mesma ordem).
+  if (blocked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center p-8 max-w-sm">
+          <div className="text-5xl mb-4">🚫</div>
+          <h1 className="text-xl font-bold mb-2">Acesso Restrito</h1>
+          <p className="text-muted-foreground text-sm">
+            Seu acesso a este site foi bloqueado. Entre em contato com o administrador.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen">
