@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getLeadFormConfig, enviarLead, CONFIG_PADRAO, type LeadFormConfig } from "@/services/leadFormService";
-import { AVISO_DADOS, EMPRESA } from "@/lib/empresa";
+import { AVISO_DADOS, AVISO_DADOS_CURTO, EMPRESA } from "@/lib/empresa";
 import "./simulacao.css";
 
 const LOGO_PADRAO = EMPRESA.logo;
@@ -52,7 +52,7 @@ function criarPassos(c: LeadFormConfig): Passo[] {
     { id: "email", tipo: "email", campo: "email", obrigatorio: true, titulo: "**Email:**" },
     { id: "nascimento", tipo: "data", campo: "nascimento", obrigatorio: true, titulo: "**Data de nascimento:**" },
     { id: "telefone", tipo: "telefone", campo: "telefone", obrigatorio: true, titulo: "**Telefone:**" },
-    { id: "cpf", tipo: "cpf", campo: "cpf", obrigatorio: true, titulo: "**Número do CPF:**", desc: "sem ponto ou virgula. EX: 00000000000" },
+    { id: "cpf", tipo: "cpf", campo: "cpf", obrigatorio: true, titulo: "**Número do CPF:**", desc: "Digite só os números: a pontuação é colocada automaticamente." },
     { id: "restricao", tipo: "escolha", campo: "restricao", obrigatorio: true, titulo: "Possui Restrição no seu CPF? (SPC, SERASA)", opcoes: ["Sim", "Não"] },
     { id: "lote", tipo: "texto", campo: "lote", obrigatorio: true, titulo: `Atualmente, possui LOTE em ${c.cidade}? se Sim, em qual Bairro?` },
     { id: "filhos", tipo: "escolha", campo: "filhos", obrigatorio: true, titulo: "Possui Filhos?", opcoes: ["Sim", "Não"] },
@@ -104,6 +104,13 @@ function mascaraTel(v: string) {
   if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3)}`;
   return `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3, 7)}-${d.slice(7)}`;
 }
+/** 00000000000 → 000.000.000-00 (formata enquanto digita). */
+function mascaraCpf(v: string) {
+  return soDig(v).slice(0, 11)
+    .replace(/^(\d{3})(\d)/, "$1.$2")
+    .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1-$2");
+}
 function cpfValido(c: string) {
   c = soDig(c);
   if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
@@ -122,11 +129,11 @@ function dataValida(t: string) {
   return d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 && +m[3] > ano - 110 && +m[3] <= ano - 16;
 }
 const MASCARAS: Partial<Record<Tipo, (v: string) => string>> = {
-  moeda: mascaraMoeda, data: mascaraData, telefone: mascaraTel, cpf: (v) => soDig(v).slice(0, 11),
+  moeda: mascaraMoeda, data: mascaraData, telefone: mascaraTel, cpf: mascaraCpf,
 };
 const PLACEHOLDER: Partial<Record<Tipo, string>> = {
   nome: "Digite seu nome completo", email: "nome@exemplo.com", data: "dd/mm/aaaa", telefone: "(00) 9 0000-0000",
-  cpf: "00000000000", moeda: "R$ 0,00", texto: "Digite sua resposta aqui...",
+  cpf: "000.000.000-00", moeda: "R$ 0,00", texto: "Digite sua resposta aqui...",
 };
 const MAX_ARQ = 5, MAX_MB = 8;
 const paraBase64 = (f: File) =>
@@ -156,7 +163,7 @@ export default function Simulacao() {
   const travado = useRef(false);
 
   useEffect(() => {
-    document.title = `Simulação de Financiamento Habitacional | ${EMPRESA.nome}`;
+    document.title = "Simulação de Financiamento Habitacional";
     if (!document.getElementById("fonte-lato")) {
       const l = document.createElement("link");
       l.id = "fonte-lato";
@@ -199,7 +206,7 @@ export default function Simulacao() {
       case "email": return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? null : "Hmm... esse e-mail não parece válido";
       case "data": return dataValida(v) ? null : "Informe uma data válida (dd/mm/aaaa)";
       case "telefone": return soDig(v).length === 11 ? null : "Informe o celular com DDD: (00) 9 0000-0000";
-      case "cpf": return cpfValido(v) ? null : "CPF inválido. Digite os 11 números, sem ponto ou vírgula";
+      case "cpf": return cpfValido(v) ? null : "CPF inválido. Confira os 11 números";
       case "moeda": return Number(soDig(v)) > 0 ? null : "Informe um valor";
     }
     return null;
@@ -333,7 +340,10 @@ export default function Simulacao() {
 
   const ePergunta = !!atual.campo;
   const numero = historico.filter((id) => porId[id]?.campo).length + 1;
-  const temBotao = !["escolha", "modelos", "fim"].includes(atual.tipo);
+  // Última pergunta: alguma resposta dela leva direto ao fim (ex.: estado civil, renda do cônjuge).
+  const podeSerUltima = ePergunta && (atual.opcoes?.length && atual.prox
+    ? atual.opcoes.some((o) => atual.prox!(o) === "fim")
+    : proximoId(atual) === "fim");
   const valorSel = atual.campo ? respostas[atual.campo] : undefined;
   const recuo = ePergunta ? " sf-recuo" : "";
 
@@ -431,36 +441,40 @@ export default function Simulacao() {
                   autoComplete={({ nome: "name", email: "email", telefone: "tel-national" } as Record<string, string>)[atual.tipo] || "off"}
                   placeholder={PLACEHOLDER[atual.tipo]}
                   value={valorInput}
-                  onChange={(e) => { const m = MASCARAS[atual.tipo]; setValorInput(m ? m(e.target.value) : e.target.value); setErro(""); }}
+                  onChange={(e) => {
+                    const m = MASCARAS[atual.tipo];
+                    const v = m ? m(e.target.value) : e.target.value;
+                    setValorInput(v);
+                    // CPF: confere sozinho assim que os 11 números são digitados.
+                    setErro(atual.tipo === "cpf" && soDig(v).length === 11 && !cpfValido(v) ? "CPF inválido. Confira os 11 números" : "");
+                  }}
                 />
               </div>
             )}
 
             {erro && <div className={"sf-erro" + recuo} role="alert">{erro}</div>}
-
-            {temBotao && (
-              <div className={"sf-acoes" + recuo}>
-                <button className="sf-btn" type="button" onClick={() => avancar()}>
-                  {atual.tipo === "mensagem" ? `${atual.cta || "Continuar"} →` : "OK ✓"}
-                </button>
-              </div>
+            {!erro && atual.tipo === "cpf" && cpfValido(valorInput) && (
+              <div className={"sf-ok" + recuo} role="status">✓ CPF válido</div>
             )}
+
+            {/* Voltar e avançar: centralizados logo abaixo das opções. */}
+            <div className="sf-acoes sf-centro">
+              {historico.length > 0 && (
+                <button className="sf-btn sf-btn-sec" type="button" onClick={voltar}>← Voltar</button>
+              )}
+              <button className="sf-btn" type="button" onClick={() => avancar()}>
+                {atual.tipo === "mensagem" ? `${atual.cta || "Continuar"} →` : "Avançar →"}
+              </button>
+            </div>
           </div>
         )}
       </section>
 
       {atual.tipo !== "fim" && (
-        <p className="sf-aviso">
-          🔒 {AVISO_DADOS}{" "}
+        <p className={`sf-aviso${podeSerUltima ? " sf-aviso-completo" : ""}`}>
+          🔒 {podeSerUltima ? AVISO_DADOS : AVISO_DADOS_CURTO}{" "}
           <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
         </p>
-      )}
-
-      {atual.tipo !== "fim" && (
-        <div className="sf-nav">
-          <button type="button" aria-label="Pergunta anterior" disabled={!historico.length} onClick={voltar}>↑</button>
-          <button type="button" aria-label="Próxima pergunta" onClick={() => avancar()}>↓</button>
-        </div>
       )}
     </div>
   );

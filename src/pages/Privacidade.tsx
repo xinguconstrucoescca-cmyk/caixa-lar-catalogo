@@ -7,7 +7,7 @@ import { EMPRESA } from "@/lib/empresa";
  */
 const Privacidade = () => {
   useEffect(() => {
-    document.title = `Política de Privacidade | ${EMPRESA.nome}`;
+    document.title = "Política de Privacidade";
   }, []);
 
   return (

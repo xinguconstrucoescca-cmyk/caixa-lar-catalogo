@@ -13,6 +13,8 @@ import { componentTagger } from "lovable-tagger";
  */
 function previaSimulacao(): Plugin {
   const SITE = "https://catalagocca.com";
+  // Título da aba sem o nome da empresa; a prévia (og/twitter) continua identificando o correspondente.
+  const tituloAba = "Simulação de Financiamento Habitacional";
   const titulo = "Simulação de Financiamento Habitacional | L N Magalhães";
   const descricao = "Simule seu financiamento habitacional em poucos minutos com a L N Magalhães Negócios Financeiros, Correspondente CAIXA AQUI Autorizado em São Félix do Xingu - PA.";
   const imagem = `${SITE}/og-simulacao.jpg`;
@@ -30,7 +32,7 @@ function previaSimulacao(): Plugin {
         const tag = `<meta ${attr}="${chave}" content="${esc(valor)}">`;
         html = re.test(html) ? html.replace(re, tag) : html.replace("</head>", `  ${tag}\n</head>`);
       };
-      html = html.replace(/<title>[^<]*<\/title>/i, `<title>${esc(titulo)}</title>`);
+      html = html.replace(/<title>[^<]*<\/title>/i, `<title>${esc(tituloAba)}</title>`);
       meta("name", "description", descricao);
       meta("property", "og:type", "website");
       meta("property", "og:site_name", "L N Magalhães Negócios Financeiros");
