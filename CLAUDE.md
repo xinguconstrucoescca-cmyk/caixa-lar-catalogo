@@ -3,8 +3,10 @@
 Site público de catálogo de imóveis (catalagocca.com; antes ccacaixa.eco.br): React 18 + Vite + Supabase
 (projeto `txsxjxtrtceaijpsoony`, plano Free), deploy automático no **Cloudflare Workers** (Workers Builds;
 site estático configurado em `wrangler.jsonc`: build `npm run build`, saída `dist`,
-rotas em `public/_redirects`, cabeçalhos em `public/_headers`). Instalação com npm
-(`package-lock.json`) — não recriar `bun.lockb`. O `vercel.json` ficou só como referência da hospedagem anterior.
+rotas em `public/_redirects`, cabeçalhos em `public/_headers`). O `worker/index.ts`
+só atende `/img/*` (fotos do Supabase com cache), `/imovel/*` (prévia do link por
+modelo) e `/sitemap.xml`; o resto vem direto de `dist`. Instalação com npm
+(`package-lock.json`) — não recriar `bun.lockb`.
 
 ## Fluxo de deploy (AUTOMÁTICO — não perguntar)
 
@@ -24,6 +26,15 @@ sem pedir confirmação.**
   correspondente (`src/lib/empresa.ts`). A conta anterior foi bloqueada por phishing.
 
 ## Notas
+
+- **Fotos públicas**: use `fotoProps`/`imgUrl` de `src/lib/imagem.ts` (Cloudflare
+  redimensiona e converte para WebP/AVIF via `/cdn-cgi/image`, com volta para a original).
+- **Configurações para visitantes**: `app_settings` só é legível por admin; o site lê
+  pela função `get_public_settings` (`src/services/publicSettingsService.ts`).
+- **Edge Functions**: publicadas pelo workflow `deploy-edge-functions.yml` ao mesclar
+  em `main` (enviar-lead, onedrive-auth, geo-lookup, backup-semanal).
+- **Backup**: `backup-semanal` salva tabelas e fotos no OneDrive todo domingo (pg_cron).
+- O repositório é **público**: nunca commitar dados de clientes, tokens ou backups.
 
 - O repositório já tem erros de tipo (`tsc`) e de lint antigos; não introduzir novos.
 - **Imagens**: todo upload passa por `src/lib/compressImage.ts` (WebP, até 1920 px).

@@ -410,8 +410,8 @@ const AdminDashboard = () => {
         status: property.status,
         main_image: property.mainImage,
         gallery_images: property.galleryImages,
-        card_image_urls: (property as any).cardImageUrls?.length
-          ? (property as any).cardImageUrls
+        card_image_urls: (property as { cardImageUrls?: string[] }).cardImageUrls?.length
+          ? (property as { cardImageUrls?: string[] }).cardImageUrls
           : [property.mainImage].filter(Boolean),
         floor_plan_image: property.floorPlanImage || null,
         simulation_label: property.simulationButtonLabel || null,

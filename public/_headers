@@ -1,4 +1,4 @@
-# Cloudflare (equivalente aos "headers" do vercel.json)
+# Cabeçalhos do site no Cloudflare (Workers static assets).
 /*
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
