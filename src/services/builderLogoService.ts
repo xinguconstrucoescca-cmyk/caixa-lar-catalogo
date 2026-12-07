@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { getConfigsPublicas } from "@/services/publicSettingsService";
 
 let cachedBuilderLogoUrl: string | null = null;
 let isFetching = false;
@@ -23,13 +23,8 @@ export async function getBuilderLogoUrl(): Promise<string | null> {
   isFetching = true;
   fetchPromise = (async () => {
     try {
-      const { data } = await supabase
-        .from("app_settings")
-        .select("value")
-        .eq("key", "builder_logo_url")
-        .maybeSingle();
-
-      cachedBuilderLogoUrl = data?.value || null;
+      // Configurações públicas (a tabela app_settings só é legível por admins).
+      cachedBuilderLogoUrl = (await getConfigsPublicas()).builder_logo_url || null;
       return cachedBuilderLogoUrl;
     } catch (error) {
       console.error("Error fetching builder logo:", error);

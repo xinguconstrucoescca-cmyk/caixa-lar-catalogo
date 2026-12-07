@@ -25,7 +25,8 @@
     <meta name="twitter:image" content="https://catalagocca.com/og-catalogo-v2.jpg">
 
     <link rel="preconnect" href="https://txsxjxtrtceaijpsoony.supabase.co" crossorigin>
-    <link rel="preload" as="image" href="/hero-banner-optimized.webp" fetchpriority="high">
+    <!-- Banner só existe na página inicial: pré-carrega só lá (nas outras era download à toa). -->
+    <script>if(location.pathname==="/"){var l=document.createElement("link");l.rel="preload";l.as="image";l.href="/hero-banner-optimized.webp";l.fetchPriority="high";document.head.appendChild(l)}</script>
     <link rel="preload" as="image" href="/logo-catalogo-480.webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

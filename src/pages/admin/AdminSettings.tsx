@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { compressImageFile } from "@/lib/compressImage";
 import { supabase } from "@/integrations/supabase/client";
+import { numeroWhatsApp } from "@/services/publicSettingsService";
 import { clearBuilderLogoCache } from "@/services/builderLogoService";
 import { publishAllChanges } from "@/services/publishService";
 
@@ -17,6 +18,7 @@ const AdminSettings = () => {
   const [buttonLabel, setButtonLabel] = useState(simulationConfig.defaultLabel);
   const [buttonUrl, setButtonUrl] = useState(simulationConfig.defaultUrl);
   const [builderLogoUrl, setBuilderLogoUrl] = useState<string | null>(null);
+  const [whatsapp, setWhatsapp] = useState("");
   const [heroImages, setHeroImages] = useState<string[]>([]);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingHero, setIsUploadingHero] = useState(false);
@@ -58,6 +60,7 @@ const AdminSettings = () => {
             "simulation_button_url",
             "builder_logo_url",
             "hero_images",
+            "whatsapp_numero",
           ]);
 
         const map = new Map((data || []).map((r) => [r.key, r.value]));
@@ -68,7 +71,8 @@ const AdminSettings = () => {
         if (label) setButtonLabel(label);
         if (url) setButtonUrl(url);
         if (logo) setBuilderLogoUrl(logo);
-        if (heroRaw) { try { setHeroImages(JSON.parse(heroRaw)); } catch {} }
+        setWhatsapp(map.get("whatsapp_numero") || "");
+        if (heroRaw) { try { setHeroImages(JSON.parse(heroRaw)); } catch { /* valor inválido: mantém vazio */ } }
       } catch (err) {
         console.error("Error fetching settings:", err);
       } finally {
@@ -242,6 +246,11 @@ const AdminSettings = () => {
       await supabase
         .from("app_settings")
         .upsert({ key: "simulation_button_url", value: buttonUrl }, { onConflict: "key" });
+
+      // Número do WhatsApp (botão "Tenho interesse" na página de cada modelo)
+      await supabase
+        .from("app_settings")
+        .upsert({ key: "whatsapp_numero", value: whatsapp.trim() }, { onConflict: "key" });
 
       publishAllChanges();
 
@@ -526,6 +535,24 @@ const AdminSettings = () => {
                   <p className="text-xs text-muted-foreground">
                     Link para onde o usuário será redirecionado ao clicar no botão.
                   </p>
+                </div>
+
+                <div className="space-y-2 pt-4 border-t">
+                  <Label htmlFor="whatsapp">Número do WhatsApp</Label>
+                  <Input
+                    id="whatsapp"
+                    inputMode="tel"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="Ex: (94) 99999-9999"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Mostra o botão "Tenho interesse" na página de cada modelo, já com a mensagem
+                    citando o modelo. Deixe em branco para esconder o botão.
+                  </p>
+                  {whatsapp.trim() && !numeroWhatsApp(whatsapp) && (
+                    <p className="text-xs text-destructive">Número incompleto: coloque o DDD e o número.</p>
+                  )}
                 </div>
 
                 {/* Preview */}

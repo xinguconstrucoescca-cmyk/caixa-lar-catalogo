@@ -184,3 +184,28 @@ export async function enviarLead(payload: EnvioLead): Promise<void> {
   }
   if (!data?.ok) throw new Error(data?.erro || "Não foi possível enviar agora");
 }
+
+/* ── Funil do formulário (quantas pessoas chegam em cada pergunta) ── */
+const SESSAO_FUNIL = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : null;
+
+/** Registra que esta visita chegou na etapa. Não envia respostas nem dados pessoais. */
+export function registrarEtapa(etapa: string, titulo: string, posicao: number) {
+  if (!SESSAO_FUNIL) return;
+  const limpo = titulo.replace(/\*\*/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+  sb.rpc("registrar_etapa_simulacao", { p_sessao: SESSAO_FUNIL, p_etapa: etapa, p_titulo: limpo, p_posicao: posicao })
+    .then(() => undefined, () => undefined);
+}
+
+export interface EtapaFunil {
+  etapa: string;
+  titulo: string | null;
+  posicao: number;
+  sessoes: number;
+}
+
+/** Admin: pessoas (visitas) que chegaram em cada etapa nos últimos `dias`. */
+export async function getFunil(dias = 30): Promise<EtapaFunil[]> {
+  const { data, error } = await sb.rpc("get_funil_simulacao", { p_dias: dias });
+  if (error) throw error;
+  return ((data || []) as EtapaFunil[]).map((e) => ({ ...e, posicao: Number(e.posicao), sessoes: Number(e.sessoes) }));
+}

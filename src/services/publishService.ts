@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getConfigsPublicas } from "@/services/publicSettingsService";
 
 export interface PublishedProperty {
   id: string;
@@ -198,15 +199,11 @@ export async function getPublishedSimulationConfig(): Promise<{ label: string; u
   };
 
   try {
-    const { data } = await supabase
-      .from("app_settings")
-      .select("key, published_value")
-      .in("key", ["simulation_button_label", "simulation_button_url"]);
-
-    const map = new Map((data || []).map((r) => [r.key, r.published_value]));
+    // Configurações públicas (a tabela app_settings só é legível por admins).
+    const c = await getConfigsPublicas();
     return {
-      label: map.get("simulation_button_label") || defaultConfig.label,
-      url: map.get("simulation_button_url") || defaultConfig.url,
+      label: c.simulation_button_label || defaultConfig.label,
+      url: c.simulation_button_url || defaultConfig.url,
     };
   } catch (error) {
     console.error("Error fetching published simulation config:", error);

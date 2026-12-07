@@ -5,7 +5,7 @@
  * Textos, cor, logo e modelos (com fotos) são editados em /admin/formulario.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { getLeadFormConfig, enviarLead, CONFIG_PADRAO, type LeadFormConfig } from "@/services/leadFormService";
+import { getLeadFormConfig, enviarLead, registrarEtapa, CONFIG_PADRAO, type LeadFormConfig } from "@/services/leadFormService";
 import { AVISO_DADOS, AVISO_DADOS_CURTO, EMPRESA } from "@/lib/empresa";
 import "./simulacao.css";
 import { aoFalhar, fotoProps, imgUrl } from "@/lib/imagem";
@@ -201,6 +201,14 @@ export default function Simulacao() {
     [passos, respostas],
   );
 
+  // Funil (Admin → Formulário): só registra que a visita chegou nesta pergunta
+  // (sem respostas). Espera a configuração carregar para contar a 1ª pergunta.
+  const temPasso = !!atual;
+  useEffect(() => {
+    if (atual && atual.tipo !== "fim") registrarEtapa(atual.id, atual.titulo, historico.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [atualId, temPasso]);
+
   // valor do campo de texto ao entrar em cada pergunta (e volta ao topo da página)
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -290,9 +298,11 @@ export default function Simulacao() {
         : [];
       await enviarLead({ respostas: out, arquivos: anexos, site: honeypot.current?.value || undefined });
       setEnvio("ok");
+      registrarEtapa("enviado", "✅ Simulação enviada", 99);
     } catch (e) {
       setErroEnvio((e as Error).message);
       setEnvio("erro");
+      registrarEtapa("erro_envio", "⚠️ Erro ao enviar", 100);
     }
   }, [historico, porId, respostas, arquivos]);
 
