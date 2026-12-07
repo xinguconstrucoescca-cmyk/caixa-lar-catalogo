@@ -13,10 +13,9 @@ import { componentTagger } from "lovable-tagger";
  */
 function previaSimulacao(): Plugin {
   const SITE = "https://catalagocca.com";
-  // Título da aba sem o nome da empresa; a prévia (og/twitter) continua identificando o correspondente.
   const tituloAba = "Simulação de Financiamento Habitacional";
-  const titulo = "Simulação de Financiamento Habitacional | L N Magalhães";
-  const descricao = "Simule seu financiamento habitacional em poucos minutos com a L N Magalhães Negócios Financeiros, Correspondente CAIXA AQUI Autorizado em São Félix do Xingu - PA.";
+  const titulo = "Simulação de Financiamento Habitacional";
+  const descricao = "Simule em poucos minutos, de graça, com atendimento pelo WhatsApp. Correspondente CAIXA AQUI Autorizado em São Félix do Xingu - PA.";
   const imagem = `${SITE}/og-simulacao.jpg`;
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   return {
@@ -35,7 +34,7 @@ function previaSimulacao(): Plugin {
       html = html.replace(/<title>[^<]*<\/title>/i, `<title>${esc(tituloAba)}</title>`);
       meta("name", "description", descricao);
       meta("property", "og:type", "website");
-      meta("property", "og:site_name", "L N Magalhães Negócios Financeiros");
+      meta("property", "og:site_name", "Catálogo de Imóveis");
       meta("property", "og:locale", "pt_BR");
       meta("property", "og:url", `${SITE}/simulacao`);
       meta("property", "og:title", titulo);
@@ -45,7 +44,7 @@ function previaSimulacao(): Plugin {
       meta("property", "og:image:type", "image/jpeg");
       meta("property", "og:image:width", "1200");
       meta("property", "og:image:height", "630");
-      meta("property", "og:image:alt", "L N Magalhães - Simulação de Financiamento Habitacional");
+      meta("property", "og:image:alt", "Simulação de Financiamento Habitacional — São Félix do Xingu - PA");
       meta("name", "twitter:card", "summary_large_image");
       meta("name", "twitter:title", titulo);
       meta("name", "twitter:description", descricao);
