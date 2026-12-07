@@ -467,9 +467,6 @@ export default function Simulacao() {
             )}
 
             {erro && <div className={"sf-erro" + recuo} role="alert">{erro}</div>}
-            {!erro && atual.tipo === "cpf" && cpfValido(valorInput) && (
-              <div className={"sf-ok" + recuo} role="status">✓ CPF válido</div>
-            )}
 
             {/* Voltar e avançar: centralizados logo abaixo das opções. */}
             <div className="sf-acoes sf-centro">
