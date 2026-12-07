@@ -18,3 +18,7 @@ export const AVISO_DADOS =
   `Seus dados serão enviados ao Correspondente de ${EMPRESA.cidade} ` +
   `(${EMPRESA.nome}, CNPJ ${EMPRESA.cnpj} — ${EMPRESA.selo}) ` +
   "e usados somente para a sua simulação de financiamento.";
+
+/** Versão curta do aviso, para o rodapé das perguntas do formulário. */
+export const AVISO_DADOS_CURTO =
+  `Seus dados vão somente para o Correspondente de ${EMPRESA.cidade}, para a sua simulação.`;
