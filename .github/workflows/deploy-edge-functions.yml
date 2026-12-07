@@ -34,7 +34,7 @@ jobs:
           IP2LOCATION_KEY: ${{ secrets.IP2LOCATION_KEY }}
         run: |
           supabase secrets set IP2LOCATION_KEY="$IP2LOCATION_KEY" \
-            --project-ref "$SUPABASE_PROJECT_REF"
+            --project-ref "$SUPABASE_PROJECT_REF" --yes
 
       - name: Set GOOGLE_SERVICE_ACCOUNT_JSON (se configurado)
         env:
@@ -43,7 +43,7 @@ jobs:
         if: ${{ env.GOOGLE_SERVICE_ACCOUNT_JSON != '' }}
         run: |
           supabase secrets set GOOGLE_SERVICE_ACCOUNT_JSON="$GOOGLE_SERVICE_ACCOUNT_JSON" \
-            --project-ref "$SUPABASE_PROJECT_REF"
+            --project-ref "$SUPABASE_PROJECT_REF" --yes
 
       - name: Set segredos do OneDrive (se configurados)
         env:
@@ -54,7 +54,7 @@ jobs:
         if: ${{ env.MS_CLIENT_SECRET != '' }}
         run: |
           supabase secrets set MS_TENANT_ID="$MS_TENANT_ID" MS_CLIENT_ID="$MS_CLIENT_ID" MS_CLIENT_SECRET="$MS_CLIENT_SECRET" \
-            --project-ref "$SUPABASE_PROJECT_REF"
+            --project-ref "$SUPABASE_PROJECT_REF" --yes
 
       - name: Deploy geo-lookup
         env:
@@ -62,7 +62,7 @@ jobs:
         run: |
           supabase functions deploy geo-lookup \
             --project-ref "$SUPABASE_PROJECT_REF" \
-            --no-verify-jwt
+            --no-verify-jwt --yes
 
       - name: Deploy enviar-lead
         env:
@@ -70,7 +70,7 @@ jobs:
         run: |
           supabase functions deploy enviar-lead \
             --project-ref "$SUPABASE_PROJECT_REF" \
-            --no-verify-jwt
+            --no-verify-jwt --yes
 
       - name: Deploy onedrive-auth
         env:
@@ -78,4 +78,4 @@ jobs:
         run: |
           supabase functions deploy onedrive-auth \
             --project-ref "$SUPABASE_PROJECT_REF" \
-            --no-verify-jwt
+            --no-verify-jwt --yes
