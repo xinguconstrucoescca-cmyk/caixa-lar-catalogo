@@ -7,7 +7,6 @@
 // URI de redirecionamento cadastrada no app:
 //   https://<projeto>.supabase.co/functions/v1/onedrive-auth
 // Permissões delegadas: offline_access, Files.ReadWrite, User.Read.
-// deno-lint-ignore-file no-explicit-any
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.86.2";
 
 export const SCOPES = "offline_access Files.ReadWrite User.Read";
@@ -153,6 +152,47 @@ const caminho = (...partes: string[]) =>
 const nomeSeguro = (t: string) =>
   t.replace(/[\\/:*?"<>|#%]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+|\.+$/g, "").slice(0, 80) || "Cliente";
 
+const DRIVE = "https://graph.microsoft.com/v1.0/me/drive";
+
+type GraphErro = { error?: { message?: string } };
+type GraphItem = GraphErro & { id?: string; webUrl?: string };
+
+/**
+ * Sobe um arquivo para <caminhoArquivo> (as pastas são criadas pelo OneDrive).
+ * conflito: "rename" (padrão: nome repetido vira "X 1") ou "replace" (sobrescreve).
+ */
+export async function enviarArquivo(
+  token: string,
+  caminhoArquivo: string,
+  bytes: Uint8Array,
+  conflito: "rename" | "replace" = "rename",
+): Promise<GraphItem & { id: string }> {
+  const H = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const s = await fetch(`${DRIVE}/root:/${caminho(caminhoArquivo)}:/createUploadSession`, {
+    method: "POST", headers: H, body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": conflito } }),
+  });
+  const sj = (await s.json()) as GraphErro & { uploadUrl?: string };
+  if (!s.ok || !sj.uploadUrl) throw new Error(`OneDrive sessão ${s.status}: ${sj.error?.message || ""}`);
+  // Uma parte só (até 60 MB por pedido, bem acima do que o site envia).
+  const up = await fetch(sj.uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Length": String(bytes.length), "Content-Range": `bytes 0-${bytes.length - 1}/${bytes.length}` },
+    body: bytes as unknown as BodyInit, // Uint8Array é aceito; o cast só acalma o tipo do TS 5.7+
+  });
+  const item = (await up.json().catch(() => ({}))) as GraphItem;
+  if (!up.ok || !item.id) throw new Error(`OneDrive upload ${up.status}: ${item.error?.message || ""}`);
+  return item as GraphItem & { id: string };
+}
+
+/** true se já existe um arquivo em <caminhoArquivo>. */
+export async function existeArquivo(token: string, caminhoArquivo: string): Promise<boolean> {
+  const r = await fetch(`${DRIVE}/root:/${caminho(caminhoArquivo)}?select=id`, { headers: { Authorization: `Bearer ${token}` } });
+  await r.body?.cancel();
+  if (r.status === 404) return false;
+  if (!r.ok) throw new Error(`OneDrive consulta ${r.status}`);
+  return true;
+}
+
 /**
  * Sobe os arquivos direto em <pasta> (ex.: "Comprovantes Simulação"), com o nome de quem
  * preencheu: "Maria Silva.pdf"; vários arquivos viram "Maria Silva - 1.pdf", "Maria Silva - 2.jpg".
@@ -165,9 +205,8 @@ export async function salvarNoOneDrive(
   arquivos: { bytes: Uint8Array; nome: string }[],
 ): Promise<string[]> {
   const token = await accessToken(db);
-  const drive = "https://graph.microsoft.com/v1.0/me/drive";
   const H = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const pasta = caminho(cfg.onedrivePasta || "Comprovantes Simulação");
+  const pasta = cfg.onedrivePasta || "Comprovantes Simulação";
   const base = nomeSeguro(nomeCliente);
   const escopo = cfg.onedriveLink === "anonymous" ? "anonymous" : "organization";
   const links: string[] = [];
@@ -176,22 +215,11 @@ export async function salvarNoOneDrive(
     const a = arquivos[i];
     const ext = a.nome.includes(".") ? a.nome.slice(a.nome.lastIndexOf(".")) : "";
     const nome = arquivos.length > 1 ? `${base} - ${i + 1}${ext}` : `${base}${ext}`;
-    const s = await fetch(`${drive}/root:/${pasta}/${encodeURIComponent(nome)}:/createUploadSession`, {
-      method: "POST", headers: H, body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }),
-    });
-    const sj: any = await s.json();
-    if (!s.ok) throw new Error(`OneDrive sessão ${s.status}: ${sj.error?.message || ""}`);
-    const up = await fetch(sj.uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Length": String(a.bytes.length), "Content-Range": `bytes 0-${a.bytes.length - 1}/${a.bytes.length}` },
-      body: a.bytes,
-    });
-    const item: any = await up.json().catch(() => ({}));
-    if (!up.ok || !item.id) throw new Error(`OneDrive upload ${up.status}: ${item.error?.message || ""}`);
-    const l = await fetch(`${drive}/items/${item.id}/createLink`, { method: "POST", headers: H, body: JSON.stringify({ type: "view", scope: escopo }) });
-    const lj: any = await l.json();
+    const item = await enviarArquivo(token, `${pasta}/${nome}`, a.bytes, "rename");
+    const l = await fetch(`${DRIVE}/items/${item.id}/createLink`, { method: "POST", headers: H, body: JSON.stringify({ type: "view", scope: escopo }) });
+    const lj = (await l.json()) as GraphErro & { link?: { webUrl?: string } };
     // Se a empresa bloquear esse tipo de link, usa o endereço do arquivo (abre para quem tem acesso).
-    links.push(l.ok ? lj.link.webUrl : item.webUrl);
+    links.push((l.ok && lj.link?.webUrl) || item.webUrl || "");
   }
   return links;
 }

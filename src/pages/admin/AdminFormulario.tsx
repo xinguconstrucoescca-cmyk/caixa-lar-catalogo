@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { FunilSimulacao } from "@/components/admin/FunilSimulacao";
+import { AlertasSistema } from "@/components/admin/AlertasSistema";
 import {
   getAdminLeadFormConfig, saveLeadFormConfig, uploadImagemFormulario, getFotosDoCatalogo,
   CONFIG_PADRAO, type LeadFormConfig, type ModeloForm,
@@ -237,6 +238,10 @@ const AdminFormulario = () => {
             <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
           ) : (
             <>
+              <Secao titulo="Alertas e backup" desc="Simulações que não entraram na planilha (ficam guardadas aqui para você não perder o cliente), avisos do OneDrive e o backup semanal.">
+                <AlertasSistema />
+              </Secao>
+
               <Secao titulo="Link e status">
                 <div className="flex flex-wrap items-center gap-2">
                   <Input readOnly value={linkFormulario} className="flex-1 min-w-[220px]" />

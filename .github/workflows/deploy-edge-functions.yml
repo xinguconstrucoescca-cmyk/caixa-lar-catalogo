@@ -1,6 +1,6 @@
 name: Deploy Supabase Edge Functions
 
-# Publica as Edge Functions (geo-lookup, enviar-lead, onedrive-auth) automaticamente quando mudam.
+# Publica as Edge Functions (geo-lookup, enviar-lead, onedrive-auth, backup-semanal) automaticamente quando mudam.
 on:
   push:
     branches:
@@ -69,6 +69,14 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           supabase functions deploy enviar-lead \
+            --project-ref "$SUPABASE_PROJECT_REF" \
+            --no-verify-jwt --yes
+
+      - name: Deploy backup-semanal
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy backup-semanal \
             --project-ref "$SUPABASE_PROJECT_REF" \
             --no-verify-jwt --yes
 
