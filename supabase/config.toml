@@ -12,3 +12,8 @@ verify_jwt = false
 # admin conferem o login dentro da função.
 [functions.onedrive-auth]
 verify_jwt = false
+
+# backup-semanal é chamado pelo agendamento (pg_cron) com o token BACKUP_TOKEN;
+# o botão do painel envia o login do admin, conferido dentro da função.
+[functions.backup-semanal]
+verify_jwt = false

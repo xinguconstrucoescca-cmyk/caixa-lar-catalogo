@@ -46,6 +46,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { publishAllChanges } from "@/services/publishService";
 import { migrateBase64Images } from "@/services/base64MigrationService";
 import { recompressStorageImages } from "@/services/storageCompressionService";
+import { FaixaAlertas } from "@/components/admin/AlertasSistema";
 
 interface PropertyFromDB {
   id: string;
@@ -588,6 +589,9 @@ const AdminDashboard = () => {
 
       {/* Content */}
       <main className="container mx-auto px-4 py-6">
+        {/* Avisos (simulação fora da planilha, OneDrive, backup) — some quando está tudo certo */}
+        <FaixaAlertas />
+
         {/* ── Ordenar Catálogo Tab ── */}
         {activeTab === "ordem" && (
           <div className="bg-card rounded-xl shadow-sm p-6">

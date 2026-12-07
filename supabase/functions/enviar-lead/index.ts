@@ -8,7 +8,7 @@
 // A planilha/aba vêm de app_settings['lead_form_config'] (planilhaId, planilhaAba).
 // Comprovantes: armazenamento = "onedrive" (OneDrive da conta conectada em
 // /admin/formulario — ver _shared/onedrive.ts) ou "supabase" (bucket privado).
-import { createClient } from "npm:@supabase/supabase-js@2.86.2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.86.2";
 import { salvarNoOneDrive } from "../_shared/onedrive.ts";
 
 const CORS = {
@@ -115,10 +115,30 @@ function montarLinha(r: Respostas, id: string, links: string[]): string[] {
   return l;
 }
 
+/** Alerta para o painel admin (tabela lead_falhas). Nunca derruba o envio. */
+async function registrarFalha(
+  db: SupabaseClient,
+  tipo: "erro" | "aviso",
+  erro: string,
+  respostas: Respostas | null,
+  links: string[] = [],
+) {
+  try {
+    const { error } = await db.from("lead_falhas").insert({ tipo, erro: erro.slice(0, 500), respostas, links });
+    if (error) console.error("enviar-lead: não gravou o alerta:", error.message);
+  } catch (e) {
+    console.error("enviar-lead: não gravou o alerta:", (e as Error).message);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json(405, { erro: "método não permitido" });
 
+  // Fora do try: se algo falhar depois de validar, a resposta do cliente é guardada.
+  let validado: Respostas | null = null;
+  let db: SupabaseClient | null = null;
+  const links: string[] = [];
   try {
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") return json(400, { erro: "corpo inválido" });
@@ -132,10 +152,12 @@ Deno.serve(async (req) => {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
       auth: { persistSession: false },
     });
+    db = supabase;
+    validado = r;
     const { data: cfgRow } = await supabase.from("app_settings").select("value").eq("key", "lead_form_config").maybeSingle();
     const cfg = cfgRow?.value ? JSON.parse(cfgRow.value) : {};
     if (cfg.aceitandoRespostas === false) return json(403, { erro: "Formulário fechado no momento" });
-    if (!cfg.planilhaId) return json(500, { erro: "Planilha de destino não configurada" });
+    if (!cfg.planilhaId) throw new Error("Planilha de destino não configurada");
 
     const id = crypto.randomUUID();
 
@@ -153,7 +175,6 @@ Deno.serve(async (req) => {
     }
 
     // Destino: pasta do OneDrive (um link por arquivo) ou bucket privado do Supabase (link assinado).
-    const links: string[] = [];
     let noOneDrive = false;
     if (arquivos.length && cfg.armazenamento === "onedrive") {
       try {
@@ -162,6 +183,11 @@ Deno.serve(async (req) => {
       } catch (e) {
         // Não perde a resposta do cliente: se o OneDrive falhar, guarda no Supabase.
         console.error("enviar-lead: OneDrive falhou, usando Supabase:", (e as Error).message);
+        await registrarFalha(
+          supabase, "aviso",
+          `OneDrive falhou (comprovante salvo no Supabase): ${(e as Error).message}`,
+          { nome: s(r.nome), telefone: s(r.telefone) },
+        );
       }
     }
     if (!noOneDrive) {
@@ -178,7 +204,13 @@ Deno.serve(async (req) => {
     await appendLinha(cfg.planilhaId, cfg.planilhaAba || "Clientes", montarLinha(r, id, links));
     return json(200, { ok: true, id });
   } catch (e) {
-    console.error("enviar-lead:", (e as Error).message);
+    const msg = (e as Error).message;
+    console.error("enviar-lead:", msg);
+    // Não perde o cliente: guarda as respostas e avisa no painel admin.
+    if (db && validado) {
+      await registrarFalha(db, "erro", msg, validado, links);
+      return json(200, { ok: true, pendente: true });
+    }
     return json(500, { erro: "Não foi possível enviar agora. Tente novamente em instantes." });
   }
 });
