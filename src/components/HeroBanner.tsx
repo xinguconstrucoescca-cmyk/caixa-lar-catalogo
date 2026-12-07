@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getConfigsPublicas } from "@/services/publicSettingsService";
 import { fotoProps } from "@/lib/imagem";
 
 const FALLBACK = "/hero-banner-optimized.webp";
@@ -12,14 +12,11 @@ async function loadHeroImages(): Promise<string[]> {
   if (cachedImages) return cachedImages;
 
   try {
-    const { data } = await supabase
-      .from("app_settings")
-      .select("value")
-      .eq("key", "hero_images")
-      .maybeSingle();
+    // Configurações públicas (a tabela app_settings só é legível por admins).
+    const valor = (await getConfigsPublicas()).hero_images;
 
-    if (data?.value) {
-      const parsed = JSON.parse(data.value);
+    if (valor) {
+      const parsed = JSON.parse(valor);
       if (Array.isArray(parsed) && parsed.length > 0) {
         // Filter out base64 strings — only use real URLs
         const urls = parsed.filter((u: string) => typeof u === "string" && u.startsWith("http"));
@@ -29,7 +26,9 @@ async function loadHeroImages(): Promise<string[]> {
         }
       }
     }
-  } catch {}
+  } catch {
+    // sem configuração: usa o banner padrão
+  }
 
   cachedImages = [FALLBACK];
   return cachedImages;

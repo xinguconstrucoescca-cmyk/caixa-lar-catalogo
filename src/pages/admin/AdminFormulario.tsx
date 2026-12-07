@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { FunilSimulacao } from "@/components/admin/FunilSimulacao";
 import {
   getAdminLeadFormConfig, saveLeadFormConfig, uploadImagemFormulario, getFotosDoCatalogo,
   CONFIG_PADRAO, type LeadFormConfig, type ModeloForm,
@@ -256,6 +257,10 @@ const AdminFormulario = () => {
                   </div>
                   <Switch checked={cfg.aceitandoRespostas} onCheckedChange={(v) => set("aceitandoRespostas", v)} />
                 </div>
+              </Secao>
+
+              <Secao titulo="Funil do formulário" desc="Quantas pessoas chegaram em cada pergunta. Mostra onde o cliente desiste. Não guarda respostas nem dados pessoais.">
+                <FunilSimulacao />
               </Secao>
 
               <Secao titulo="Modelos (pergunta 2)" desc="Fotos e nomes que aparecem em “Qual modelo deseja simular?”. O nome do modelo é o que vai para a planilha — use o mesmo nome do painel de simulação (ex.: Modelo 01).">
