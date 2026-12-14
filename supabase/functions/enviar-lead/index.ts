@@ -148,6 +148,10 @@ Deno.serve(async (req) => {
     if (!s(r.nome) || !s(r.telefone) || !s(r.produto) || dig(r.cpf).length !== 11) {
       return json(400, { erro: "Respostas incompletas" });
     }
+    // Renda mínima: 1 salário mínimo (R$ 1.700,00), a mesma regra do formulário.
+    if (Number(dig(r.renda)) < 170000) {
+      return json(400, { erro: "Renda mínima para simulação é 1 salário mínimo, rendas abaixo disso não são aceitas" });
+    }
 
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
       auth: { persistSession: false },
