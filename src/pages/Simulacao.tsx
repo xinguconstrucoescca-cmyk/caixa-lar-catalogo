@@ -226,8 +226,8 @@ export default function Simulacao() {
   }, [atualId]);
 
   const validar = (p: Passo, v: string): string | null => {
-    // Renda do cliente: no mínimo 1 salário mínimo (o valor vem em centavos da máscara).
-    if (p.id === "renda" && v.trim() && Number(soDig(v)) < RENDA_MINIMA * 100) return MSG_RENDA_MINIMA;
+    // Renda do cliente e do cônjuge: no mínimo 1 salário mínimo (o valor vem em centavos da máscara).
+    if ((p.id === "renda" || p.id === "rendaConjuge") && v.trim() && Number(soDig(v)) < RENDA_MINIMA * 100) return MSG_RENDA_MINIMA;
     const vazio = p.tipo === "upload" ? !arquivos.length : !v.trim();
     if (vazio) return p.obrigatorio ? "Por favor, preencha este campo" : null;
     switch (p.tipo) {
