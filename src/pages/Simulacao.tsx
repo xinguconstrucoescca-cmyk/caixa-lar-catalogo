@@ -24,6 +24,10 @@ const TIPOS_RENDA = [
   "Aposentado/ Pensionista",
 ];
 
+// Renda mínima aceita na simulação (1 salário mínimo).
+const RENDA_MINIMA = 1700;
+const MSG_RENDA_MINIMA = "Renda mínima para simulação é 1 salário mínimo, rendas abaixo disso não são aceitas";
+
 type Tipo = "mensagem" | "escolha" | "modelos" | "moeda" | "nome" | "email" | "data" | "telefone" | "cpf" | "texto" | "upload" | "fim";
 interface Passo {
   id: string;
@@ -222,6 +226,8 @@ export default function Simulacao() {
   }, [atualId]);
 
   const validar = (p: Passo, v: string): string | null => {
+    // Renda do cliente: no mínimo 1 salário mínimo (o valor vem em centavos da máscara).
+    if (p.id === "renda" && v.trim() && Number(soDig(v)) < RENDA_MINIMA * 100) return MSG_RENDA_MINIMA;
     const vazio = p.tipo === "upload" ? !arquivos.length : !v.trim();
     if (vazio) return p.obrigatorio ? "Por favor, preencha este campo" : null;
     switch (p.tipo) {

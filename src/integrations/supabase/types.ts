@@ -280,6 +280,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ip_bloqueado: {
+        Args: { p_ip: string }
+        Returns: boolean
+      }
       get_catalog_properties: {
         Args: never
         Returns: {

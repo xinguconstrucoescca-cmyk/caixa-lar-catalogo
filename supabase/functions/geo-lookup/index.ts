@@ -31,15 +31,10 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    // IP vem do body (POST), do query (?ip=) ou, em último caso, do header
-    let ip = new URL(req.url).searchParams.get("ip") ?? "";
-    if (!ip && req.method === "POST") {
-      const body = await req.json().catch(() => ({}));
-      ip = (body?.ip as string) ?? "";
-    }
-    if (!ip) {
-      ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "";
-    }
+    // Só consulta o IP de quem chamou (o que o servidor vê), para ninguém usar
+    // a função como consulta grátis de qualquer IP e gastar a cota do ip2location.
+    const ip = (req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0] || "").trim();
     if (!ip) {
       return json({ error: "missing ip" }, 400);
     }
