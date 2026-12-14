@@ -220,22 +220,22 @@ export async function logVisit(path = "/"): Promise<string | null> {
 
 // ─── Block check ──────────────────────────────────────────────────────────────
 
-let blockedCache: Set<string> | null = null;
-let blockedCacheAt = 0;
+let blockedCache: { ip: string; bloqueado: boolean; em: number } | null = null;
 const BLOCKED_CACHE_TTL = 5 * 60 * 1000; // 5 min
 
+// Pergunta ao banco só sobre o próprio IP: a lista de bloqueados não é pública.
 export async function isIpBlocked(): Promise<boolean> {
   try {
     const info = await fetchVisitorInfo();
     if (info.ip === "unknown") return false;
 
     const now = Date.now();
-    if (!blockedCache || now - blockedCacheAt > BLOCKED_CACHE_TTL) {
-      const { data } = await supabase.from("blocked_ips").select("ip");
-      blockedCache = new Set((data || []).map((r: { ip: string }) => r.ip));
-      blockedCacheAt = now;
+    if (!blockedCache || blockedCache.ip !== info.ip || now - blockedCache.em > BLOCKED_CACHE_TTL) {
+      const { data, error } = await supabase.rpc("ip_bloqueado", { p_ip: info.ip });
+      if (error) return false;
+      blockedCache = { ip: info.ip, bloqueado: data === true, em: now };
     }
-    return blockedCache.has(info.ip);
+    return blockedCache.bloqueado;
   } catch {
     return false;
   }
