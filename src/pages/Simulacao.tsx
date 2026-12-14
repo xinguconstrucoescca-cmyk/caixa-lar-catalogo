@@ -26,7 +26,7 @@ const TIPOS_RENDA = [
 
 // Renda mínima aceita na simulação (1 salário mínimo).
 const RENDA_MINIMA = 1700;
-const MSG_RENDA_MINIMA = "Renda mínima para simulação é R$ 1.700,00 rendas abaixo disso não são aceita";
+const MSG_RENDA_MINIMA = "Renda mínima para simulação é R$ 1.700,00. Rendas abaixo disso não são aceitas.";
 
 type Tipo = "mensagem" | "escolha" | "modelos" | "moeda" | "nome" | "email" | "data" | "telefone" | "cpf" | "texto" | "upload" | "fim";
 interface Passo {
