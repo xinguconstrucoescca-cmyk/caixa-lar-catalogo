@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { GripVertical, Loader2, Save, Eye, EyeOff } from "lucide-react";
+import { GripVertical, Loader2, Save, Eye, EyeOff, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,6 +50,9 @@ const CatalogOrderManager = () => {
   const dragOverIndex = useRef<number | null>(null);
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
   const [overIdx, setOverIdx] = useState<number | null>(null);
+  // Tela de toque: o arrastar nativo do navegador fica desligado (ele trava os toques
+  // seguintes no celular); lá se arrasta pela alça ou se usam as setas.
+  const [toque] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
 
   useEffect(() => {
     fetchOrderItems().then((data) => {
@@ -89,6 +92,37 @@ const CatalogOrderManager = () => {
 
   const onDragOver = (e: React.DragEvent) => e.preventDefault();
 
+  /* ── Celular: o arrastar do navegador (HTML5) não funciona com o dedo, então a
+     alça (⋮⋮) usa eventos de ponteiro, que valem para toque e mouse. ── */
+  const onGripDown = (e: React.PointerEvent, idx: number) => {
+    if (e.pointerType === "mouse") return; // no computador o cartão inteiro já arrasta
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    onDragStart(idx);
+    onDragEnter(idx);
+  };
+  const onGripMove = (e: React.PointerEvent) => {
+    if (dragIndex.current === null) return;
+    const alvo = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-ordem-idx]");
+    if (alvo) onDragEnter(Number(alvo.dataset.ordemIdx));
+  };
+  const onGripUp = () => {
+    if (dragIndex.current !== null) onDragEnd();
+  };
+
+  /* ── Setas: alternativa simples para subir/descer um modelo ── */
+  const mover = (idx: number, d: -1 | 1) => {
+    const to = idx + d;
+    if (to < 0 || to >= items.length) return;
+    setItems((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+    setDirty(true);
+  };
+
   /* ── Save ── */
   const handleSave = async () => {
     setIsSaving(true);
@@ -112,9 +146,9 @@ const CatalogOrderManager = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          Arraste os cartões para definir a ordem de exibição no catálogo público.
+          Arraste os cartões (no celular, pela alça ⋮⋮) ou use as setas para definir a ordem do catálogo.
         </p>
         <Button
           size="sm"
@@ -136,13 +170,14 @@ const CatalogOrderManager = () => {
           return (
             <div
               key={item.id}
-              draggable
+              data-ordem-idx={idx}
+              draggable={!toque}
               onDragStart={() => onDragStart(idx)}
               onDragEnter={() => onDragEnter(idx)}
               onDragEnd={onDragEnd}
               onDragOver={onDragOver}
               className={[
-                "flex items-center gap-3 rounded-lg border bg-card p-3 select-none transition-all",
+                "flex items-center gap-2 sm:gap-3 rounded-lg border bg-card p-2 sm:p-3 select-none transition-all",
                 isDragging ? "opacity-40 scale-[0.98] border-dashed" : "opacity-100",
                 isOver ? "border-primary border-2 shadow-md" : "border-border",
                 isInactive ? "bg-muted/30" : "",
@@ -154,8 +189,17 @@ const CatalogOrderManager = () => {
                 {idx + 1}
               </span>
 
-              {/* Grip */}
-              <GripVertical className="w-4 h-4 text-muted-foreground/50 shrink-0" />
+              {/* Grip: no celular, segure e arraste por aqui */}
+              <span
+                className="shrink-0 -m-1 p-2 touch-none cursor-grab"
+                onPointerDown={(e) => onGripDown(e, idx)}
+                onPointerMove={onGripMove}
+                onPointerUp={onGripUp}
+                onPointerCancel={onGripUp}
+                aria-hidden
+              >
+                <GripVertical className="w-5 h-5 text-muted-foreground/60" />
+              </span>
 
               {/* Thumbnail */}
               <div className="w-12 h-12 rounded-md bg-muted overflow-hidden shrink-0">
@@ -181,13 +225,25 @@ const CatalogOrderManager = () => {
                 <p className="text-xs text-muted-foreground truncate">{item.location}</p>
               </div>
 
+              {/* Setas subir/descer */}
+              <div className="flex flex-col shrink-0">
+                <button type="button" className="p-1 rounded hover:bg-muted disabled:opacity-25" disabled={idx === 0}
+                  onClick={() => mover(idx, -1)} title="Subir" aria-label={`Subir ${item.title}`}>
+                  <ArrowUp className="w-4 h-4" />
+                </button>
+                <button type="button" className="p-1 rounded hover:bg-muted disabled:opacity-25" disabled={idx === items.length - 1}
+                  onClick={() => mover(idx, 1)} title="Descer" aria-label={`Descer ${item.title}`}>
+                  <ArrowDown className="w-4 h-4" />
+                </button>
+              </div>
+
               {/* Status badge */}
               {isInactive ? (
-                <Badge variant="secondary" className="text-xs gap-1 shrink-0">
+                <Badge variant="secondary" className="text-xs gap-1 shrink-0 hidden min-[420px]:inline-flex">
                   <EyeOff className="w-3 h-3" /> Inativo
                 </Badge>
               ) : (
-                <Badge variant="default" className="text-xs gap-1 shrink-0 bg-green-600 hover:bg-green-600">
+                <Badge variant="default" className="text-xs gap-1 shrink-0 bg-green-600 hover:bg-green-600 hidden min-[420px]:inline-flex">
                   <Eye className="w-3 h-3" /> Ativo
                 </Badge>
               )}
