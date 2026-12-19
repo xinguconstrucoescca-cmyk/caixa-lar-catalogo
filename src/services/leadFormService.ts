@@ -6,6 +6,10 @@ export interface ModeloForm {
   nome: string;        // gravado na planilha (ex.: "Modelo 01") — o painel de simulação usa esse nome
   descricao: string;   // texto curto embaixo da foto
   imagemUrl: string | null;
+  /** Ao escolher este modelo, mostra uma pergunta extra de Sim/Não antes de seguir. */
+  confirmacaoAtiva?: boolean;
+  /** Texto dessa pergunta. "Sim" segue o formulário; "Não" volta para a escolha do modelo. */
+  confirmacaoTexto?: string;
 }
 
 /** Configurações do Formulário de Simulação (app_settings['lead_form_config']). */

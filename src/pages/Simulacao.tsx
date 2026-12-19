@@ -5,7 +5,7 @@
  * Textos, cor, logo e modelos (com fotos) são editados em /admin/formulario.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { getLeadFormConfig, enviarLead, registrarEtapa, CONFIG_PADRAO, type LeadFormConfig } from "@/services/leadFormService";
+import { getLeadFormConfig, enviarLead, registrarEtapa, CONFIG_PADRAO, type LeadFormConfig, type ModeloForm } from "@/services/leadFormService";
 import { AVISO_DADOS, AVISO_DADOS_CURTO, EMPRESA } from "@/lib/empresa";
 import "./simulacao.css";
 import { aoFalhar, fotoProps, imgUrl } from "@/lib/imagem";
@@ -41,6 +41,10 @@ interface Passo {
   prox?: (v: string | undefined) => string;
 }
 
+const CONFIRMA_SIM = "Sim";
+const CONFIRMA_NAO = "Não";
+const temConfirmacao = (m: ModeloForm) => !!m.confirmacaoAtiva && !!m.confirmacaoTexto?.trim();
+
 function criarPassos(c: LeadFormConfig): Passo[] {
   return [
     { id: "inicio", tipo: "mensagem", cta: "Responder", titulo: c.boasVindasTitulo, desc: c.boasVindasTexto },
@@ -48,7 +52,19 @@ function criarPassos(c: LeadFormConfig): Passo[] {
       desc: "**Imóvel com Construtora:**\nIdeal para quem quer praticidade. A planta já vem definida, o que acelera o processo. Parcelas mais suaves e acessíveis.\n**Imóvel Usado:**\nVocê pode escolher um imóvel pronto, que já foi de outra pessoa. Precisa ter escritura e título definitivo. Boa opção para quem quer se mudar mais rápido.",
       opcoes: [CONSTRUTORA, USADO], prox: (v) => (v === CONSTRUTORA ? "modelo" : "aviso") },
     { id: "modelo", tipo: "modelos", campo: "modelo", obrigatorio: true, titulo: "**Qual modelo deseja simular?**",
-      desc: c.modeloTexto, opcoes: c.modelos.map((m) => m.nome), prox: () => "nome" },
+      desc: c.modeloTexto, opcoes: c.modelos.map((m) => m.nome),
+      prox: (v) => {
+        const i = c.modelos.findIndex((m) => m.nome === v);
+        return i >= 0 && temConfirmacao(c.modelos[i]) ? `confirma_${i}` : "nome";
+      } },
+    // Pergunta de Sim/Não ligada no modelo (admin). "Não" volta para a escolha do modelo (ver avancar).
+    ...c.modelos.flatMap((m, i): Passo[] => temConfirmacao(m)
+      ? [{ id: `confirma_${i}`, tipo: "escolha", campo: "confirmaModelo", obrigatorio: true,
+          // 1ª linha do texto vira a pergunta; as demais, a explicação embaixo.
+          titulo: m.confirmacaoTexto!.trim().split("\n")[0],
+          desc: m.confirmacaoTexto!.trim().split("\n").slice(1).join("\n").trim() || undefined,
+          opcoes: [CONFIRMA_SIM, CONFIRMA_NAO], prox: () => "nome" }]
+      : []),
     { id: "aviso", tipo: "mensagem", cta: "Continuar", titulo: "**Aviso sobre Imóvel Usado**",
       desc: "Para financiamento, é obrigatório que o imóvel possua:\n✅ Título Definitivo\n✅ Projeto Aprovado na prefeitura\n✅ Escritura Pública Registrada no Cartório de Registro de Imóveis.\n✔️ Somente com essa documentação o financiamento é possível.",
       prox: () => "valorImovel" },
@@ -256,6 +272,13 @@ export default function Simulacao() {
       const e = validar(atual, v);
       if (e) { setErro(e); inputRef.current?.focus(); return; }
       r = { ...respostas, [atual.campo]: v };
+      // Confirmação do modelo respondida com "Não": volta para a escolha do modelo.
+      if (atual.id.startsWith("confirma_") && v === CONFIRMA_NAO && historico.length) {
+        const semConfirmacao = { ...r };
+        delete semConfirmacao[atual.campo];
+        irPara(historico[historico.length - 1], semConfirmacao, historico.slice(0, -1), "cima");
+        return;
+      }
     }
     irPara(proximoId(atual, r), r, [...historico, atual.id], "baixo");
   };

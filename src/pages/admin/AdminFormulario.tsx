@@ -148,13 +148,15 @@ const AdminFormulario = () => {
     const nomes = cfg.modelos.map((m) => m.nome.trim());
     if (nomes.some((n) => !n)) return toast({ title: "Modelo sem nome", description: "Preencha o nome de todos os modelos.", variant: "destructive" });
     if (new Set(nomes).size !== nomes.length) return toast({ title: "Nomes repetidos", description: "Cada modelo precisa de um nome diferente.", variant: "destructive" });
+    const semTexto = cfg.modelos.find((m) => m.confirmacaoAtiva && !m.confirmacaoTexto?.trim());
+    if (semTexto) return toast({ title: "Pergunta sem texto", description: `Escreva o texto da pergunta de confirmação do ${semTexto.nome.trim()} ou desligue a opção.`, variant: "destructive" });
     if (!cfg.planilhaId?.trim()) return toast({ title: "Planilha", description: "Informe o ID da planilha de destino.", variant: "destructive" });
     if (cfg.armazenamento === "onedrive" && !od?.conectado) {
       return toast({ title: "OneDrive", description: "Conecte uma conta do OneDrive antes de salvar com essa opção.", variant: "destructive" });
     }
     setSalvando(true);
     try {
-      await saveLeadFormConfig({ ...cfg, modelos: cfg.modelos.map((m) => ({ ...m, nome: m.nome.trim(), descricao: m.descricao.trim() })) });
+      await saveLeadFormConfig({ ...cfg, modelos: cfg.modelos.map((m) => ({ ...m, nome: m.nome.trim(), descricao: m.descricao.trim(), confirmacaoTexto: m.confirmacaoTexto?.trim() || "" })) });
       setAlterado(false);
       toast({ title: "Formulário salvo", description: "As mudanças já aparecem no formulário." });
     } catch (e) {
@@ -304,6 +306,19 @@ const AdminFormulario = () => {
                       <div>
                         <Label className="text-xs">Descrição curta</Label>
                         <Textarea rows={2} value={m.descricao} onChange={(e) => setModelo(i, { descricao: e.target.value })} placeholder="Ex.: 2 Quartos, 1 Banheiro" />
+                      </div>
+                      <div className="rounded-md border p-2 space-y-2">
+                        <label className="flex items-center justify-between gap-2 text-xs font-medium">
+                          Pergunta de confirmação (Sim / Não)
+                          <Switch checked={!!m.confirmacaoAtiva} onCheckedChange={(v) => setModelo(i, { confirmacaoAtiva: v })} />
+                        </label>
+                        {m.confirmacaoAtiva && (
+                          <>
+                            <Textarea rows={3} value={m.confirmacaoTexto || ""} onChange={(e) => setModelo(i, { confirmacaoTexto: e.target.value })}
+                              placeholder="Ex.: Este modelo precisa de um lote com no mínimo 10 m de frente. Deseja continuar?" />
+                            <p className="text-[11px] text-muted-foreground">Mostrada ao cliente depois de escolher este modelo. <strong>Sim</strong> segue o formulário; <strong>Não</strong> volta para a escolha do modelo. A 1ª linha é a pergunta; as linhas de baixo aparecem como explicação. Use **texto** para negrito.</p>
+                          </>
+                        )}
                       </div>
                       <div className="flex justify-between">
                         <div className="flex gap-1">
