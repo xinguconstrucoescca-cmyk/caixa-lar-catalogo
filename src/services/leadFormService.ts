@@ -10,6 +10,8 @@ export interface ModeloForm {
   confirmacaoAtiva?: boolean;
   /** Texto dessa pergunta. "Sim" segue o formulário; "Não" volta para a escolha do modelo. */
   confirmacaoTexto?: string;
+  /** Imóvel do catálogo ligado a este modelo: se ele ficar inativo, o modelo some do formulário. */
+  imovelId?: string;
 }
 
 /** Configurações do Formulário de Simulação (app_settings['lead_form_config']). */
@@ -105,6 +107,17 @@ export async function uploadImagemFormulario(file: File, prefixo = "modelo"): Pr
   });
   if (error) throw error;
   return supabase.storage.from("property-images").getPublicUrl(path).data.publicUrl;
+}
+
+/** Imóveis do catálogo (para ligar cada modelo do formulário a um imóvel). */
+export interface ImovelResumo { id: string; titulo: string; ativo: boolean }
+export async function getImoveisResumo(): Promise<ImovelResumo[]> {
+  const { data, error } = await supabase
+    .from("properties")
+    .select("id, title, status, display_order")
+    .order("display_order", { ascending: true, nullsFirst: false });
+  if (error) throw error;
+  return (data || []).map((p) => ({ id: p.id, titulo: (p.title || "").trim(), ativo: p.status === "active" }));
 }
 
 /** Fotos dos imóveis do catálogo, para escolher como imagem de um modelo. */

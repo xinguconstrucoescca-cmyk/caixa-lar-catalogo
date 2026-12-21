@@ -16,6 +16,7 @@ import { FunilSimulacao } from "@/components/admin/FunilSimulacao";
 import { AlertasSistema } from "@/components/admin/AlertasSistema";
 import {
   getAdminLeadFormConfig, saveLeadFormConfig, uploadImagemFormulario, getFotosDoCatalogo,
+  getImoveisResumo, type ImovelResumo,
   CONFIG_PADRAO, type LeadFormConfig, type ModeloForm,
   getStatusOneDrive, conectarOneDrive, desconectarOneDrive, type StatusOneDrive,
   getDiagnosticoOneDrive, type DiagnosticoOneDrive,
@@ -67,10 +68,15 @@ const AdminFormulario = () => {
     else if (!isAdmin) navigate("/");
   }, [user, isAdmin, authLoading, navigate]);
 
+  // Imóveis do catálogo e os modelos ligados quando a página abriu (ver salvar).
+  const [imoveis, setImoveis] = useState<ImovelResumo[]>([]);
+  const idsCarregados = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     if (!user || !isAdmin) return;
+    getImoveisResumo().then(setImoveis).catch(() => setImoveis([]));
     getAdminLeadFormConfig()
-      .then(setCfg)
+      .then((c) => { idsCarregados.current = new Set(c.modelos.map((m) => m.imovelId).filter(Boolean) as string[]); setCfg(c); })
       .catch((e) => toast({ title: "Erro ao carregar", description: e.message, variant: "destructive" }))
       .finally(() => setCarregando(false));
   }, [user, isAdmin, toast]);
@@ -156,7 +162,14 @@ const AdminFormulario = () => {
     }
     setSalvando(true);
     try {
-      await saveLeadFormConfig({ ...cfg, modelos: cfg.modelos.map((m) => ({ ...m, nome: m.nome.trim(), descricao: m.descricao.trim(), confirmacaoTexto: m.confirmacaoTexto?.trim() || "" })) });
+      // Imóvel criado com esta página aberta: o modelo dele entrou no banco depois que
+      // ela carregou. Mantém esses modelos para o salvar não apagá-los.
+      const novos = (await getAdminLeadFormConfig()).modelos.filter((m) =>
+        m.imovelId && !idsCarregados.current.has(m.imovelId) && !cfg.modelos.some((x) => x.imovelId === m.imovelId));
+      const modelos = [...cfg.modelos, ...novos].map((m) => ({ ...m, nome: m.nome.trim(), descricao: m.descricao.trim(), confirmacaoTexto: m.confirmacaoTexto?.trim() || "" }));
+      await saveLeadFormConfig({ ...cfg, modelos });
+      idsCarregados.current = new Set(modelos.map((m) => m.imovelId).filter(Boolean) as string[]);
+      if (novos.length) setCfg((c) => ({ ...c, modelos }));
       setAlterado(false);
       toast({ title: "Formulário salvo", description: "As mudanças já aparecem no formulário." });
     } catch (e) {
@@ -270,7 +283,7 @@ const AdminFormulario = () => {
                 <FunilSimulacao />
               </Secao>
 
-              <Secao titulo="Modelos (pergunta 2)" desc="Fotos e nomes que aparecem em “Qual modelo deseja simular?”. O nome do modelo é o que vai para a planilha — use o mesmo nome do painel de simulação (ex.: Modelo 01).">
+              <Secao titulo="Modelos (pergunta 2)" desc="Fotos e nomes que aparecem em “Qual modelo deseja simular?”. O nome do modelo é o que vai para a planilha — use o mesmo nome do painel de simulação (ex.: Modelo 01). Imóvel novo no catálogo entra aqui sozinho; imóvel inativo some do formulário.">
                 <div className="grid sm:grid-cols-2 gap-4">
                   {cfg.modelos.map((m, i) => (
                     <div key={i} className="border rounded-lg p-3 space-y-2">
@@ -298,6 +311,27 @@ const AdminFormulario = () => {
                             <Trash2 className="w-3.5 h-3.5" />
                           </Button>
                         )}
+                      </div>
+                      <div>
+                        <Label className="text-xs">Imóvel do catálogo</Label>
+                        <select
+                          className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm"
+                          value={m.imovelId || ""}
+                          onChange={(e) => setModelo(i, { imovelId: e.target.value || undefined })}
+                        >
+                          <option value="">Nenhum (aparece sempre)</option>
+                          {imoveis.map((im) => (
+                            <option key={im.id} value={im.id}>{im.titulo}{im.ativo ? "" : " (inativo)"}</option>
+                          ))}
+                        </select>
+                        {(() => {
+                          if (!m.imovelId) return null;
+                          const im = imoveis.find((x) => x.id === m.imovelId);
+                          if (!im) return imoveis.length ? <p className="text-[11px] text-amber-600 mt-1">Imóvel não encontrado (foi apagado?).</p> : null;
+                          return im.ativo
+                            ? <p className="text-[11px] text-green-700 mt-1">Ativo no catálogo: aparece no formulário.{!m.imagemUrl && " Sem foto aqui, usa a foto do imóvel."}</p>
+                            : <p className="text-[11px] text-amber-600 mt-1">Inativo no catálogo: <strong>não aparece</strong> no formulário.</p>;
+                        })()}
                       </div>
                       <div>
                         <Label className="text-xs">Nome (vai para a planilha)</Label>
