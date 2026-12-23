@@ -40,7 +40,7 @@ export interface LeadFormConfig {
 export const CONFIG_PADRAO: LeadFormConfig = {
   aceitandoRespostas: true,
   cidade: "São Félix do Xingu",
-  corPrincipal: "#2979FF",
+  corPrincipal: "#1F5A3D",
   logoUrl: null,
   boasVindasTitulo:
     "Olá! Seja bem-vindo(a) ao nosso formulário de **Simulação de Financiamento Habitacional**. 😊 Antes de começar, tenha em mãos seus documentos principais (RG, CPF e **comprovante de renda**).",

@@ -3,7 +3,10 @@ import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { logVisit, isIpBlocked, recordVisitDuration } from "@/services/visitorService";
 import { ArrowLeft, Bed, Bath, Car, Ruler, MapPin, Loader2 } from "lucide-react";
-import { getPublishedPropertyById, getPublishedSimulationConfig } from "@/services/publishService";
+import { getPublishedProperties, getPublishedPropertyById, getPublishedSimulationConfig } from "@/services/publishService";
+import { BarraFixaCelular, IconeWhatsApp } from "@/components/BarraFixaCelular";
+import { nomeCurto } from "@/components/property/PropertyCard";
+import { fotoProps } from "@/lib/imagem";
 import { PropertyGallery } from "@/components/property/PropertyGallery";
 import { FloorPlanViewer } from "@/components/property/FloorPlanViewer";
 import { Button } from "@/components/ui/button";
@@ -64,6 +67,13 @@ const PropertyDetails = () => {
     staleTime: 30 * 60 * 1000,
   });
 
+  // Outros modelos para o "Veja também" (mesma consulta da página inicial, em cache).
+  const { data: todos = [] } = useQuery({
+    queryKey: ["published-properties"],
+    queryFn: getPublishedProperties,
+    staleTime: 2 * 60 * 1000,
+  });
+
   // Depois dos hooks: retornar antes deles quebra a página (React exige a mesma ordem).
   if (blocked) {
     return (
@@ -112,36 +122,25 @@ const PropertyDetails = () => {
         `Olá! Vi o ${property.title.replace(/\s+/g, " ").trim()} no Catálogo de Imóveis (${window.location.origin}/imovel/${property.id}) e tenho interesse.`,
       )}`
     : "";
-  const botaoZap = (tamanho: "lg" | "xl", rotulo: string, compacto = false) =>
-    linkZap && (
-      <a href={linkZap} target="_blank" rel="noopener noreferrer" className="block" aria-label="Falar no WhatsApp sobre este modelo">
-        <Button size={tamanho} className={`w-full bg-[#25D366] hover:bg-[#1ebe5a] text-white ${compacto ? "px-4 text-base" : ""}`}>
-          <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
-            <path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.2 0-5.4 4.4-9.8 9.8-9.8 2.6 0 5.1 1 6.9 2.9 1.9 1.9 2.9 4.3 2.9 6.9 0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2C18.1 1.3 15.2.1 12 .1 5.5.1.2 5.4.2 11.9c0 2.1.5 4.1 1.6 5.9L.1 24l6.3-1.7c1.7.9 3.7 1.4 5.6 1.4 6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.1-3.4-8.3z" />
-          </svg>
-          {/* Em telas bem estreitas o botão fica só com o ícone (o "Simular" precisa do espaço). */}
-          <span className={compacto ? "hidden min-[360px]:inline" : ""}>{rotulo}</span>
-        </Button>
-      </a>
-    );
-
   const specs = [
-    { icon: Bed, label: property.bedrooms === 1 ? "Quarto" : "Quartos", value: property.bedrooms },
-    { icon: Bath, label: property.bathrooms === 1 ? "Banheiro" : "Banheiros", value: property.bathrooms },
-    { icon: Car, label: property.parking === 1 ? "Vaga" : "Vagas", value: property.parking },
-    { icon: Ruler, label: "Área", value: `${property.area}m²` },
+    { icon: Bed, label: property.bedrooms === 1 ? "quarto" : "quartos", value: property.bedrooms },
+    { icon: Bath, label: property.bathrooms === 1 ? "banheiro" : "banheiros", value: property.bathrooms },
+    { icon: Car, label: property.parking === 1 ? "vaga" : "vagas", value: property.parking },
+    { icon: Ruler, label: "m²", value: property.area },
   ];
+  const outros = todos.filter((p) => p.id !== property.id).slice(0, 3);
+  const nome = nomeCurto(property.title);
 
   return (
-    <div className="min-h-screen pb-24 md:pb-8">
+    <div className="min-h-screen pb-24 lg:pb-12">
       {/* Back Button */}
       <div className="container mx-auto px-4 py-4">
         <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+          to="/#modelos"
+          className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors font-medium"
         >
           <ArrowLeft className="w-4 h-4" />
-          Voltar ao Catálogo
+          Voltar aos modelos
         </Link>
       </div>
 
@@ -152,53 +151,51 @@ const PropertyDetails = () => {
 
       {/* Content */}
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Title & Location */}
-            <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
-                {property.title}
-              </h1>
-              <p className="flex items-center gap-2 text-muted-foreground">
-                <MapPin className="w-4 h-4" />
+            <div className="space-y-2">
+              <h1 className="text-[28px] md:text-4xl font-bold text-foreground">{nome}</h1>
+              {nome !== property.title.trim() && (
+                <p className="text-base text-foreground/80">{property.title.replace(/^\s*modelo\s*\d+\s*[-–—]?\s*/i, "")}</p>
+              )}
+              <p className="flex items-start gap-2 text-muted-foreground">
+                <MapPin className="w-4 h-4 mt-1 shrink-0" />
                 {property.location}
               </p>
-              {property.priceRange && (
-                <p className="text-xl font-bold text-accent mt-3">
-                  {property.priceRange}
-                </p>
-              )}
-              {property.installmentEnabled && property.installmentValue && (
-                <div className="inline-flex flex-col mt-3 bg-gradient-accent text-accent-foreground rounded-xl px-4 py-2 shadow-md">
-                  <span className="text-[11px] font-medium uppercase tracking-wide opacity-90">
-                    Parcela inicial
+              <div className="flex flex-wrap gap-3 pt-1">
+                {property.priceRange && (
+                  <span className="inline-block bg-secondary text-secondary-foreground font-bold text-lg rounded-xl px-4 py-2">
+                    {property.priceRange}
                   </span>
-                  <span className="text-lg font-bold leading-tight">{property.installmentValue}</span>
-                </div>
-              )}
+                )}
+                {property.installmentEnabled && property.installmentValue && (
+                  <div className="inline-flex flex-col bg-accent text-accent-foreground rounded-xl px-4 py-2 shadow-md">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide">Parcela inicial</span>
+                    <span className="text-lg font-bold leading-tight">{property.installmentValue}</span>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Specs Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-4 gap-2 md:gap-3">
               {specs.map((spec) => (
-                <div
-                  key={spec.label}
-                  className="bg-card rounded-xl p-4 text-center shadow-sm"
-                >
-                  <spec.icon className="w-6 h-6 mx-auto text-primary mb-2" />
-                  <p className="text-lg font-bold text-foreground">{spec.value}</p>
+                <div key={spec.label} className="bg-card rounded-2xl py-3 md:p-4 text-center shadow-sm">
+                  <spec.icon className="w-5 h-5 md:w-6 md:h-6 mx-auto text-primary mb-1" />
+                  <p className="font-display text-lg md:text-xl font-bold text-foreground">{spec.value}</p>
                   <p className="text-xs text-muted-foreground">{spec.label}</p>
                 </div>
               ))}
             </div>
 
             {/* Description */}
-            <div className="bg-card rounded-xl p-5 shadow-sm">
-              <h2 className="font-bold text-lg mb-3">Sobre o Imóvel</h2>
+            <div className="bg-card rounded-[20px] p-5 md:p-6 shadow-sm">
+              <h2 className="font-bold text-xl mb-3">Sobre a casa</h2>
               <RichTextRenderer
                 content={property.fullDescription}
-                className="text-muted-foreground leading-relaxed"
+                className="text-foreground/80 leading-relaxed"
               />
             </div>
 
@@ -209,55 +206,84 @@ const PropertyDetails = () => {
                 title={property.title}
               />
             )}
+
+            {/* Veja também */}
+            {outros.length > 0 && (
+              <div className="space-y-3">
+                <h2 className="font-bold text-xl">Veja também</h2>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {outros.map((o) => (
+                    <Link key={o.id} to={`/imovel/${o.id}`} className="bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                      {o.mainImage ? (
+                        <img
+                          {...fotoProps(o.mainImage, [320, 480], "(min-width: 768px) 220px, 45vw")}
+                          alt=""
+                          className="w-full aspect-[4/3] object-cover"
+                          width={320}
+                          height={240}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div className="w-full aspect-[4/3] bg-muted" />
+                      )}
+                      <div className="p-3">
+                        <p className="font-semibold text-[15px]">{nomeCurto(o.title)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {o.bedrooms} {o.bedrooms === 1 ? "quarto" : "quartos"} · {o.area} m²
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Sidebar - Desktop */}
           <div className="hidden lg:block">
-            <div className="bg-card rounded-xl p-6 shadow-sm sticky top-24">
-              <h3 className="font-bold text-lg mb-4">Interessado?</h3>
-              <p className="text-sm text-muted-foreground mb-6">
-                Simule o financiamento deste imóvel e descubra as melhores condições de financiamento habitacional.
+            <div className="bg-primary text-primary-foreground rounded-[22px] p-6 shadow-sm sticky top-24 space-y-4">
+              <h3 className="font-bold text-xl text-white">Gostou do {nome}?</h3>
+              <p className="text-sm text-[#D8E5DB]">
+                Faça a simulação gratuita e descubra as condições de financiamento para este modelo.
               </p>
               {buttonUrl ? (
                 <a
                   href={buttonUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block"
+                  className="block text-center bg-accent text-accent-foreground rounded-xl py-3.5 font-bold text-base hover:brightness-95 transition"
                 >
-                  <Button variant="accent" size="lg" className="w-full">
-                    {buttonLabel}
-                  </Button>
+                  {buttonLabel}
                 </a>
               ) : (
                 <Button variant="accent" size="lg" className="w-full" disabled>
                   {buttonLabel}
                 </Button>
               )}
-              {linkZap && <div className="mt-3">{botaoZap("lg", "Tenho interesse (WhatsApp)")}</div>}
+              {linkZap && (
+                <a
+                  href={linkZap}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 bg-white text-marca-noite rounded-xl py-3 font-semibold"
+                >
+                  <IconeWhatsApp className="w-5 h-5 text-[#1F7A45]" />
+                  Tenho interesse (WhatsApp)
+                </a>
+              )}
             </div>
           </div>
         </div>
       </div>
 
       {/* Floating CTA - Mobile */}
-      {(buttonUrl || linkZap) && (
-        <div className="floating-cta lg:hidden flex gap-2 items-stretch">
-          {buttonUrl && (
-            <a
-              href={buttonUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block flex-1 min-w-0"
-            >
-              <Button variant="accent" size="xl" className={`w-full shadow-glow ${linkZap ? "px-3 text-base" : ""}`}>
-                {buttonLabel}
-              </Button>
-            </a>
-          )}
-          {linkZap && <div className={buttonUrl ? "shrink-0" : "flex-1"}>{botaoZap("xl", "WhatsApp", !!buttonUrl)}</div>}
-        </div>
-      )}
+      <BarraFixaCelular
+        simularUrl={buttonUrl || undefined}
+        rotulo={buttonLabel}
+        linkZap={linkZap}
+        rotuloZap="Tenho interesse pelo WhatsApp"
+      />
     </div>
   );
 };

@@ -2,69 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Caixa Econômica Federal Design System */
+/* Catálogo de Imóveis — design system "Mata & Sol" */
 
 @layer base {
   :root {
-    /* Caixa Primary Blue */
-    --background: 0 0% 98%;
-    --foreground: 213 50% 15%;
+    /* Identidade própria "Mata & Sol" (2027): verde da floresta + amarelo sol.
+       Não usar azul + laranja: lembra marca de banco (risco de bloqueio por phishing). */
+    --background: 43 37% 95%;        /* areia #F6F3EC */
+    --foreground: 148 22% 14%;       /* noite #1B2A22 */
 
     --card: 0 0% 100%;
-    --card-foreground: 213 50% 15%;
+    --card-foreground: 148 22% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 213 50% 15%;
+    --popover-foreground: 148 22% 14%;
 
-    /* Caixa Deep Blue */
-    --primary: 213 70% 25%;
+    --primary: 151 49% 24%;          /* verde mata #1F5A3D */
     --primary-foreground: 0 0% 100%;
 
-    /* Light Blue Secondary */
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 213 70% 25%;
+    --secondary: 134 22% 92%;        /* folha #E6EFE8 */
+    --secondary-foreground: 151 49% 24%;
 
-    /* Muted Gray */
-    --muted: 210 20% 95%;
-    --muted-foreground: 213 20% 45%;
+    --muted: 41 30% 90%;
+    --muted-foreground: 139 8% 37%;
 
-    /* Caixa Orange Accent */
-    --accent: 30 95% 50%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 38 80% 57%;            /* sol #E9A93B (texto escuro em cima) */
+    --accent-foreground: 148 22% 14%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 210 20% 88%;
-    --input: 210 20% 88%;
-    --ring: 213 70% 25%;
+    --border: 43 25% 85%;
+    --input: 43 25% 80%;
+    --ring: 151 49% 24%;
 
-    --radius: 0.75rem;
+    --radius: 0.875rem;
 
-    /* Caixa Brand Colors */
-    --caixa-blue: 213 70% 25%;
-    --caixa-blue-light: 210 60% 40%;
-    --caixa-orange: 30 95% 50%;
-    --caixa-orange-light: 35 95% 60%;
+    /* Cores da marca */
+    --marca-verde: 151 49% 24%;
+    --marca-verde-escuro: 151 49% 18%;
+    --marca-sol: 38 80% 57%;
+    --marca-noite: 148 22% 14%;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(213, 70%, 25%) 0%, hsl(210, 60%, 40%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(30, 95%, 50%) 0%, hsl(35, 95%, 60%) 100%);
-    --gradient-hero: linear-gradient(180deg, hsl(213, 70%, 20%) 0%, hsl(213, 70%, 30%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(151, 49%, 22%) 0%, hsl(151, 45%, 28%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(38, 80%, 57%) 0%, hsl(40, 85%, 62%) 100%);
+    --gradient-hero: linear-gradient(0deg, hsl(148, 22%, 10%) 0%, hsl(148, 22%, 14% / 0.4) 100%);
 
     /* Shadows */
-    --shadow-card: 0 4px 20px -4px hsl(213 70% 25% / 0.1);
-    --shadow-elevated: 0 8px 30px -8px hsl(213 70% 25% / 0.15);
-    --shadow-glow: 0 0 30px hsl(30 95% 50% / 0.3);
+    --shadow-card: 0 4px 20px -6px hsl(148 22% 14% / 0.12);
+    --shadow-elevated: 0 10px 30px -10px hsl(148 22% 14% / 0.22);
+    --shadow-glow: 0 0 30px hsl(38 80% 57% / 0.35);
 
-    --sidebar-background: 213 70% 25%;
+    --sidebar-background: 151 49% 24%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 30 95% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 213 60% 35%;
+    --sidebar-primary: 38 80% 57%;
+    --sidebar-primary-foreground: 148 22% 14%;
+    --sidebar-accent: 151 40% 30%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 213 50% 35%;
-    --sidebar-ring: 30 95% 50%;
+    --sidebar-border: 151 35% 32%;
+    --sidebar-ring: 38 80% 57%;
   }
 
   .dark {
@@ -130,6 +127,16 @@
     padding-right: env(safe-area-inset-right);
   }
 
+  h1, h2, h3 {
+    font-family: 'Sora', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  /* Seções com âncora (#modelos etc.) não ficam escondidas atrás do cabeçalho fixo. */
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+
   /* Prevent double-tap zoom on buttons and links */
   button, a, [role="button"] {
     touch-action: manipulation;
@@ -145,7 +152,7 @@
 }
 
 @layer components {
-  .btn-caixa {
+  .btn-marca {
     @apply bg-primary text-primary-foreground font-semibold px-6 rounded-lg;
     @apply hover:opacity-90 active:opacity-80 transition-all duration-200;
     @apply shadow-md hover:shadow-lg;
@@ -156,7 +163,7 @@
     justify-content: center;
   }
 
-  .btn-caixa-accent {
+  .btn-marca-accent {
     @apply font-semibold px-6 rounded-lg;
     @apply transition-all duration-200;
     @apply shadow-md hover:shadow-lg active:opacity-90;
@@ -170,13 +177,14 @@
 
   /* Scale only on true hover devices (not touchscreens) */
   @media (hover: hover) {
-    .btn-caixa-accent:hover {
+    .btn-marca-accent:hover {
       transform: scale(1.04);
     }
   }
 
   .card-property {
-    @apply bg-card rounded-xl overflow-hidden;
+    @apply bg-card overflow-hidden;
+    border-radius: 22px;
     box-shadow: var(--shadow-card);
     @apply transition-shadow duration-300;
     contain: layout style;
@@ -207,7 +215,7 @@
     color: hsl(var(--accent));
   }
 
-  .header-caixa {
+  .header-marca {
     background: var(--gradient-primary);
     @apply text-primary-foreground;
   }

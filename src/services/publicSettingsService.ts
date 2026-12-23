@@ -6,7 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
  * a função get_public_settings devolve apenas estas chaves.
  */
 export type ConfigsPublicas = Partial<
-  Record<"hero_images" | "builder_logo_url" | "simulation_button_label" | "simulation_button_url" | "whatsapp_numero", string>
+  Record<
+    "hero_images" | "builder_logo_url" | "simulation_button_label" | "simulation_button_url" | "whatsapp_numero" | "depoimentos",
+    string
+  >
 >;
 
 let pedido: Promise<ConfigsPublicas> | null = null;

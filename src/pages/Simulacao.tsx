@@ -198,13 +198,6 @@ export default function Simulacao() {
 
   useEffect(() => {
     document.title = "Simulação de Financiamento Habitacional";
-    if (!document.getElementById("fonte-lato")) {
-      const l = document.createElement("link");
-      l.id = "fonte-lato";
-      l.rel = "stylesheet";
-      l.href = "https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap";
-      document.head.appendChild(l);
-    }
     getLeadFormConfig().then(setCfg).catch(() => setCfg(CONFIG_PADRAO));
   }, []);
 
@@ -377,7 +370,7 @@ export default function Simulacao() {
     return <div className="sf-root"><div className="sf-tela"><div className="sf-conteudo"><div className="sf-spinner" /></div></div></div>;
   }
 
-  const estilo = { "--sf-cor": cfg.corPrincipal || "#2979FF" } as CSSProperties;
+  const estilo = { "--sf-cor": cfg.corPrincipal || "#1F5A3D" } as CSSProperties;
   const logo = <header className="sf-topo"><img src={cfg.logoUrl ? imgUrl(cfg.logoUrl, 480, 85) : LOGO_PADRAO} onError={cfg.logoUrl ? aoFalhar(cfg.logoUrl) : undefined} alt="Simulação de financiamento habitacional" /></header>;
 
   if (!cfg.aceitandoRespostas) {

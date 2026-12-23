@@ -17,9 +17,9 @@ const FaqSection = () => {
   if (faqs.length === 0) return null;
 
   return (
-    <section className="w-full px-4 py-8 md:py-12">
-      <div className="mx-auto max-w-2xl">
-        <h2 className="text-lg md:text-2xl font-bold text-center text-foreground mb-5 md:mb-7">
+    <section id="duvidas" className="w-full bg-card px-4 py-10 md:py-16">
+      <div className="mx-auto max-w-3xl">
+        <h2 className="text-2xl md:text-[30px] font-bold text-foreground mb-4 md:mb-6">
           Perguntas Frequentes
         </h2>
         <Accordion type="single" collapsible className="w-full divide-y divide-border border-t border-b">
@@ -29,7 +29,7 @@ const FaqSection = () => {
                 className={[
                   /* 44px+ touch target on mobile */
                   "py-4 md:py-5",
-                  "text-sm md:text-base font-semibold text-left",
+                  "text-[15px] md:text-[17px] font-semibold text-left",
                   "hover:no-underline hover:text-primary",
                   "[&[data-state=open]]:text-primary",
                   /* Remove default underline on icon */
