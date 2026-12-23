@@ -1,7 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bed, Bath, Car, Ruler } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { MapPin } from "lucide-react";
 import { fotoProps } from "@/lib/imagem";
 
 interface PropertyCardProps {
@@ -23,6 +22,14 @@ interface PropertyCardProps {
   builderLogoUrl?: string | null;
   eager?: boolean;
 }
+
+/** "Modelo 01 – 2 Quartos 1 Banheiro" → "Modelo 01" (o resto já aparece na ficha). */
+export function nomeCurto(titulo: string): string {
+  const m = titulo.match(/^\s*(modelo\s*\d+)/i);
+  return m ? m[1].replace(/\s+/g, " ") : titulo.trim();
+}
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 const PlaceholderImage = () => (
   <div className="w-full h-full bg-muted flex items-center justify-center">
@@ -76,10 +83,18 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
     };
   }, [images.length, property.id]);
 
+  const ficha = [
+    plural(property.bedrooms, "quarto", "quartos"),
+    plural(property.bathrooms, "banheiro", "banheiros"),
+    plural(property.parking, "vaga", "vagas"),
+    `${property.area} m²`,
+  ].join(" · ");
+  const setores = property.location.replace(/^\s*setor(es)?\s*:\s*/i, "").trim();
+
   return (
-    <article className="card-property" ref={containerRef}>
+    <article className="card-property flex flex-col" ref={containerRef}>
       {/* Image Slideshow */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+      <Link to={`/imovel/${property.id}`} className="relative block aspect-[4/3] overflow-hidden bg-muted" tabIndex={-1} aria-hidden="true">
         {images.length > 0 ? (
           <>
             {/* Só a foto atual (e a próxima, quando o card já apareceu) ficam na página:
@@ -88,7 +103,7 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
               <img
                 key={src}
                 {...fotoProps(src, [400, 640, 960], "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw")}
-                alt={`${property.title} - foto ${i + 1}`}
+                alt=""
                 className="absolute inset-0 w-full h-full object-cover transition-opacity duration-350"
                 style={{ opacity: i === current ? (visible ? 1 : 0) : 0 }}
                 width={400}
@@ -105,11 +120,11 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
 
         {/* Dot indicators — only when multiple images */}
         {images.length > 1 && (
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-10">
+          <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1 z-10">
             {images.map((_, i) => (
               <span
                 key={i}
-                className={`block rounded-full transition-all duration-300 ${
+                className={`block rounded-full shadow transition-all duration-300 ${
                   i === current ? "w-4 h-1.5 bg-white" : "w-1.5 h-1.5 bg-white/60"
                 }`}
               />
@@ -121,7 +136,7 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
         {builderLogoUrl && (
           <img
             {...fotoProps(builderLogoUrl, [112], "56px", 85)}
-            alt="Construtora"
+            alt=""
             className="absolute bottom-3 right-3 w-14 h-14 object-contain drop-shadow-lg z-10"
             width={56}
             height={56}
@@ -132,50 +147,57 @@ function PropertyCardComponent({ property, builderLogoUrl, eager = false }: Prop
 
         {property.priceRange && (
           <div className="absolute top-3 left-3 z-10">
-            <span className="chip-accent font-semibold text-xs">{property.priceRange}</span>
+            <span className="inline-block bg-white text-primary font-bold text-xs px-3 py-1.5 rounded-full shadow-sm">
+              {property.priceRange}
+            </span>
           </div>
         )}
 
         {/* Parcela inicial em destaque */}
         {property.installmentEnabled && property.installmentValue && (
           <div className="absolute top-3 right-3 z-10">
-            <span className="flex flex-col items-center leading-tight bg-gradient-accent text-accent-foreground rounded-lg px-2.5 py-1 shadow-md">
-              <span className="text-[9px] font-medium uppercase tracking-wide opacity-90">Parcela</span>
+            <span className="flex flex-col items-center leading-tight bg-accent text-accent-foreground rounded-lg px-2.5 py-1 shadow-md">
+              <span className="text-[9px] font-semibold uppercase tracking-wide">Parcela</span>
               <span className="text-xs font-bold">{property.installmentValue}</span>
             </span>
           </div>
         )}
-      </div>
+      </Link>
 
       {/* Content */}
-      <div className="p-4 space-y-3">
-        <h3 className="font-bold text-lg text-foreground line-clamp-1">{property.title}</h3>
-        <p className="text-muted-foreground text-sm line-clamp-2">{property.shortDescription}</p>
-
-        <div className="flex flex-wrap gap-2">
-          <span className="chip text-xs">
-            <Bed className="w-3.5 h-3.5" />
-            {property.bedrooms} {property.bedrooms === 1 ? "Quarto" : "Quartos"}
-          </span>
-          <span className="chip text-xs">
-            <Bath className="w-3.5 h-3.5" />
-            {property.bathrooms} {property.bathrooms === 1 ? "Banheiro" : "Banheiros"}
-          </span>
-          <span className="chip text-xs">
-            <Car className="w-3.5 h-3.5" />
-            {property.parking} {property.parking === 1 ? "Vaga" : "Vagas"}
-          </span>
-          <span className="chip text-xs">
-            <Ruler className="w-3.5 h-3.5" />
-            {property.area}m²
-          </span>
+      <div className="p-4 md:p-5 flex flex-col gap-3 flex-1">
+        <div className="space-y-1">
+          <h3 className="font-bold text-xl text-foreground line-clamp-1">{nomeCurto(property.title)}</h3>
+          <p className="text-sm text-muted-foreground">{ficha}</p>
         </div>
+        {property.shortDescription && (
+          <p className="text-sm text-foreground/80 line-clamp-2">{property.shortDescription}</p>
+        )}
+        {setores && (
+          <p className="text-xs text-muted-foreground flex items-start gap-1.5">
+            <MapPin className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
+            <span className="line-clamp-2">Setores: {setores}</span>
+          </p>
+        )}
 
-        <p className="text-xs text-muted-foreground truncate">📍 {property.location}</p>
-
-        <Link to={`/imovel/${property.id}`} className="block">
-          <Button className="w-full btn-caixa">Ver Detalhes</Button>
-        </Link>
+        <div className="flex gap-2.5 mt-auto pt-1">
+          <Link
+            to={`/imovel/${property.id}`}
+            className="flex-1 text-center bg-primary text-primary-foreground rounded-xl py-3 font-semibold text-[15px] hover:bg-marca-verde-escuro transition-colors"
+            aria-label={`Ver detalhes do ${nomeCurto(property.title)}`}
+          >
+            Ver detalhes
+          </Link>
+          <a
+            href="/simulacao"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 text-center border-2 border-primary text-primary rounded-xl py-2.5 font-semibold text-[15px] hover:bg-secondary transition-colors"
+            aria-label={`Simular o ${nomeCurto(property.title)}`}
+          >
+            Simular
+          </a>
+        </div>
       </div>
     </article>
   );

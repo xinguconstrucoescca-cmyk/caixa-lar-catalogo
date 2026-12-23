@@ -58,11 +58,11 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
-        caixa: {
-          blue: "hsl(var(--caixa-blue))",
-          "blue-light": "hsl(var(--caixa-blue-light))",
-          orange: "hsl(var(--caixa-orange))",
-          "orange-light": "hsl(var(--caixa-orange-light))",
+        marca: {
+          verde: "hsl(var(--marca-verde))",
+          "verde-escuro": "hsl(var(--marca-verde-escuro))",
+          sol: "hsl(var(--marca-sol))",
+          noite: "hsl(var(--marca-noite))",
         },
       },
       borderRadius: {
@@ -72,6 +72,7 @@ export default {
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
+        display: ["Sora", "Inter", "system-ui", "sans-serif"],
       },
       keyframes: {
         "accordion-down": {

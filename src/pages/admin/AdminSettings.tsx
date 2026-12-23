@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Home, LogOut, Eye, Save, ExternalLink, Loader2, Upload, Trash2, ImageIcon, Images, Plus } from "lucide-react";
+import { Home, LogOut, Eye, Save, ExternalLink, Loader2, Upload, Trash2, ImageIcon, Images, Plus, MessageSquareQuote } from "lucide-react";
 import FaqManager from "@/components/admin/FaqManager";
+import DepoimentosManager from "@/components/admin/DepoimentosManager";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -281,7 +282,7 @@ const AdminSettings = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="header-caixa">
+      <header className="header-marca">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
@@ -586,6 +587,18 @@ const AdminSettings = () => {
             <p className="text-sm text-muted-foreground">
               Você também pode definir texto e link personalizados para cada imóvel na página de edição. Quando não configurado, o imóvel usará estas configurações padrão.
             </p>
+          </div>
+
+          {/* Depoimentos */}
+          <div className="bg-card rounded-xl shadow-sm p-6 mb-6">
+            <h2 className="text-lg font-semibold mb-1 flex items-center gap-2">
+              <MessageSquareQuote className="w-5 h-5" />
+              Depoimentos de Clientes
+            </h2>
+            <p className="text-sm text-muted-foreground mb-5">
+              Foto e frase de clientes que já receberam a casa. Aparecem na página inicial, na seção "Quem já mora em casa nova".
+            </p>
+            <DepoimentosManager />
           </div>
 
           {/* FAQ */}

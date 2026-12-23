@@ -1,13 +1,13 @@
 /* Formulário de Simulação — visual igual ao formulário Respondi original. */
 .sf-root {
-  --sf-cor: #2979ff;
-  --sf-texto: #263238;
+  --sf-cor: #1f5a3d;
+  --sf-texto: #1b2a22;
   --sf-fundo: #ffffff;
   /* Rolagem normal da página (mais fluida no celular que uma área rolável dentro de um bloco fixo). */
   position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
   padding-bottom: var(--sf-aviso-h, 0px); /* espaço do aviso fixo no rodapé */
   background: var(--sf-fundo); color: var(--sf-texto);
-  font-family: Lato, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
 }
 .sf-root * { box-sizing: border-box; }
 .sf-suave { background: color-mix(in srgb, var(--sf-cor) 8%, transparent); }
@@ -39,7 +39,7 @@
 .sf-opcoes { display: flex; flex-direction: column; gap: 8px; max-width: 460px; }
 .sf-opcao { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; color: var(--sf-cor);
   background: color-mix(in srgb, var(--sf-cor) 8%, transparent); border: 1px solid color-mix(in srgb, var(--sf-cor) 45%, transparent);
-  border-radius: 4px; padding: 9px 12px; font: inherit; font-size: 17px; transition: background .15s; }
+  border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 17px; transition: background .15s; }
 .sf-opcao:hover { background: color-mix(in srgb, var(--sf-cor) 16%, transparent); }
 .sf-letra { flex: none; width: 24px; height: 24px; border: 1px solid color-mix(in srgb, var(--sf-cor) 45%, transparent); border-radius: 3px;
   display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--sf-fundo); }
@@ -51,13 +51,13 @@
 .sf-modelos { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
 .sf-modelo { flex-direction: column; align-items: stretch; padding: 8px; gap: 8px; }
 /* Foto inteira, sem corte: ajustada dentro do quadro (as sobras ficam com fundo branco). */
-.sf-foto { position: relative; aspect-ratio: 1/1; border-radius: 3px; background: #fff; overflow: hidden; display: grid; place-items: center; font-size: 30px; }
+.sf-foto { position: relative; aspect-ratio: 1/1; border-radius: 8px; background: #fff; overflow: hidden; display: grid; place-items: center; font-size: 30px; }
 .sf-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .sf-rodape { display: flex; align-items: center; gap: 8px; }
 .sf-info { font-size: 12.5px; color: var(--sf-texto); opacity: .75; line-height: 1.35; }
 
 .sf-acoes { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
-.sf-btn { background: var(--sf-cor); color: #fff; border: none; border-radius: 4px; padding: 10px 18px; font: inherit; font-size: 18px; font-weight: 700;
+.sf-btn { background: var(--sf-cor); color: #fff; border: none; border-radius: 12px; padding: 10px 18px; font: inherit; font-size: 18px; font-weight: 700;
   cursor: pointer; display: inline-flex; gap: 8px; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
 .sf-btn:hover { filter: brightness(1.08); }
 /* Botões Voltar/Avançar centralizados abaixo das opções. */
