@@ -73,9 +73,6 @@ const HeroBanner = () => {
     <section className="container mx-auto px-4 pt-6 pb-8 md:pt-12 md:pb-14">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12 items-center">
         <div className="flex flex-col gap-4 md:gap-5 min-w-0">
-          <span className="self-start bg-secondary text-secondary-foreground font-semibold text-xs md:text-sm px-3.5 py-1.5 rounded-full">
-            Modelos 2027 · casa nova, pronta pra financiar
-          </span>
           <h1 className="text-[28px] leading-[1.12] sm:text-4xl lg:text-[52px] lg:leading-[1.08] font-bold text-foreground">
             Sua casa nova em São Félix do Xingu, com entrada que cabe no bolso.
           </h1>
